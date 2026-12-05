@@ -116,3 +116,118 @@ fun RentDriveSegmentedTabs(
         }
     }
 }
+
+@Composable
+fun CurvedSheetContainer(
+    modifier: Modifier = Modifier,
+    showHandle: Boolean = true,
+    backgroundColor: Color = SurfaceWhite,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val sheetRadius = dimensionResource(R.dimen.radius_sheet)
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = sheetRadius, topEnd = sheetRadius),
+        color = backgroundColor
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (showHandle) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp, bottom = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(38.dp)
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(BorderSubtle)
+                    )
+                }
+            }
+            content()
+        }
+    }
+}
+
+@Composable
+fun RentDriveStepHeader(
+    currentStep: Int,
+    totalSteps: Int,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    darkSurface: Boolean = true,
+    title: String? = null
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(
+                horizontal = dimensionResource(R.dimen.padding_medium),
+                vertical = dimensionResource(R.dimen.padding_card)
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Surface(
+            onClick = onBack,
+            shape = CircleShape,
+            color = if (darkSurface) Color.White.copy(alpha = 0.2f) else SurfaceWhite,
+            border = if (darkSurface) null else BorderStroke(1.dp, BorderSubtle),
+            modifier = Modifier.size(dimensionResource(R.dimen.avatar_size_sm))
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back),
+                    tint = if (darkSurface) Color.White else InkPrimary,
+                    modifier = Modifier.size(dimensionResource(R.dimen.icon_size_md))
+                )
+            }
+        }
+
+        if (totalSteps > 1) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                for (step in 1..totalSteps) {
+                    val active = step <= currentStep
+                    Box(
+                        modifier = Modifier
+                            .width(if (step == currentStep) 34.dp else 22.dp)
+                            .height(5.dp)
+                            .clip(RoundedCornerShape(50))
+                            .background(
+                                when {
+                                    darkSurface && active -> AccentLime
+                                    darkSurface -> Color.White.copy(alpha = 0.3f)
+                                    active -> BrandPrimary
+                                    else -> BorderSubtle
+                                }
+                            )
+                    )
+                }
+            }
+            Text(
+                text = "Langkah $currentStep/$totalSteps",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = if (darkSurface) Color.White else InkSecondary
+            )
+        } else {
+            if (!title.isNullOrBlank()) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (darkSurface) Color.White else InkPrimary
+                )
+            }
+            Spacer(modifier = Modifier.size(dimensionResource(R.dimen.avatar_size_sm)))
+        }
+    }
+}
