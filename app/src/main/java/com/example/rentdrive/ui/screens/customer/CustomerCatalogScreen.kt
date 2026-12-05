@@ -272,3 +272,127 @@ fun CustomerCatalogScreen(
                     }
                 }
             }
+
+            // 5. Status Filter Chips + Section Count
+            item {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(AppConstants.VehicleStatus.FILTER_OPTIONS) { st ->
+                            val selected = uiState.selectedStatus == st
+                            Surface(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(50))
+                                    .clickable { vehicleViewModel.onStatusFilterChange(st) },
+                                shape = RoundedCornerShape(50),
+                                color = if (selected) BrandSoftBg else SurfaceWhite,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (selected) BrandPrimary else BorderSubtle
+                                )
+                            ) {
+                                Text(
+                                    text = if (st == AppConstants.VehicleStatus.ALL_FILTER) "Semua Status" else st,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (selected) BrandPrimary else InkSecondary,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = stringResource(R.string.catalog_section_title),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = InkPrimary
+                        )
+                        Text(
+                            text = "${uiState.filteredVehicles.size} unit",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = InkSecondary
+                        )
+                    }
+                }
+            }
+
+            // 6. Vehicle Catalog List
+            when {
+                uiState.isLoading && uiState.allVehicles.isEmpty() -> {
+                    item {
+                        Box(modifier = Modifier.height(220.dp)) {
+                            LoadingView("Memuat katalog armada...")
+                        }
+                    }
+                }
+                uiState.errorMessage != null && uiState.allVehicles.isEmpty() -> {
+                    item {
+                        Box(modifier = Modifier.height(240.dp)) {
+                            ErrorStateView(
+                                message = uiState.errorMessage.orEmpty(),
+                                onRetry = { vehicleViewModel.loadVehiclesAndCategories() }
+                            )
+                        }
+                    }
+                }
+                uiState.filteredVehicles.isEmpty() -> {
+                    item {
+                        Box(modifier = Modifier.height(220.dp)) {
+                            EmptyStateView(
+                                title = stringResource(R.string.catalog_empty_title),
+                                subtitle = stringResource(R.string.catalog_empty_subtitle),
+                                icon = Icons.Default.DirectionsCar
+                            )
+                        }
+                    }
+                }
+                else -> {
+                    items(uiState.filteredVehicles, key = { it.id }) { vehicle ->
+                        CarShowcaseCard(
+                            vehicle = vehicle,
+                            onClick = { onVehicleClick(vehicle.id) },
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryFilterPill(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(50),
+        color = if (selected) BrandPrimary else SurfaceWhite,
+        border = if (selected) null else BorderStroke(1.dp, BorderSubtle)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            color = if (selected) Color.White else InkPrimary,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp)
+        )
+    }
+}
