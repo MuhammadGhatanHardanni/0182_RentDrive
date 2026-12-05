@@ -109,3 +109,108 @@ internal fun CreateReturnDialog(
     var kondisiCatatan by remember { mutableStateOf("Baik, tidak ada kerusakan") }
     var biayaKerusakan by remember { mutableStateOf("0") }
     val damageAmount = biayaKerusakan.toDoubleOrNull() ?: 0.0
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(dimensionResource(R.dimen.radius_dialog)),
+        title = { Text("Catat Pengembalian", fontWeight = FontWeight.Bold, color = InkPrimary) },
+        text = {
+            val colors = rentDriveInputColors()
+            val radius = dimensionResource(R.dimen.radius_input)
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (activeRentals.isEmpty()) {
+                    Text("Tidak ada transaksi berstatus 'Sedang Berjalan' saat ini.", color = MaterialTheme.colorScheme.error)
+                } else {
+                    Text("Pilih Transaksi Sedang Berjalan:", style = MaterialTheme.typography.labelMedium, color = InkSecondary)
+                    activeRentals.forEach { rental ->
+                        RentDrivePillTab("${rental.kodeTransaksi} - ${rental.vehicleDisplayName}", selectedRental?.id == rental.id, { selectedRental = rental })
+                    }
+
+                    OutlinedTextField(
+                        value = tanggalKembali, onValueChange = { tanggalKembali = it },
+                        label = { Text("Tanggal Kembali (YYYY-MM-DD)") },
+                        trailingIcon = {
+                            IconButton(onClick = {
+                                val parsed = Formatters.parseIsoDate(tanggalKembali) ?: LocalDate.now()
+                                DatePickerDialog(
+                                    context,
+                                    { _, y, m, d -> tanggalKembali = LocalDate.of(y, m + 1, d).format(DateTimeFormatter.ISO_LOCAL_DATE) },
+                                    parsed.year, parsed.monthValue - 1, parsed.dayOfMonth
+                                ).show()
+                            }) { Icon(Icons.Default.CalendarToday, "Pilih tanggal", tint = BrandPrimary) }
+                        },
+                        singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Text("Status Kondisi Fisik Unit:", style = MaterialTheme.typography.labelMedium, color = InkSecondary)
+                    Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small))) {
+                        RentDrivePillTab(
+                            label = "Baik (Tersedia)",
+                            selected = statusKendaraanBaru == AppConstants.VehicleStatus.TERSEDIA && damageAmount == 0.0,
+                            onClick = {
+                                statusKendaraanBaru = AppConstants.VehicleStatus.TERSEDIA
+                                biayaKerusakan = "0"
+                                if (kondisiCatatan.startsWith("Rusak")) kondisiCatatan = "Baik, tidak ada kerusakan"
+                            }
+                        )
+                        RentDrivePillTab(
+                            label = "Rusak (Perawatan)",
+                            selected = statusKendaraanBaru == AppConstants.VehicleStatus.PERAWATAN || damageAmount > 0.0,
+                            onClick = {
+                                statusKendaraanBaru = AppConstants.VehicleStatus.PERAWATAN
+                                if (kondisiCatatan.startsWith("Baik")) kondisiCatatan = "Rusak / perlu servis sebelum disewa ulang"
+                            }
+                        )
+                    }
+
+                    OutlinedTextField(
+                        value = biayaKerusakan,
+                        onValueChange = { input ->
+                            val clean = input.filter(Char::isDigit)
+                            biayaKerusakan = clean
+                            if ((clean.toDoubleOrNull() ?: 0.0) > 0.0) statusKendaraanBaru = AppConstants.VehicleStatus.PERAWATAN
+                        },
+                        label = { Text("Biaya Kerusakan (Rp)") }, placeholder = { Text("0") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true,
+                        shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                    )
+                    if (damageAmount > 0.0) {
+                        Text("Unit otomatis berstatus Perawatan karena terdapat biaya kerusakan.", style = MaterialTheme.typography.labelSmall, color = StatusWarningFg)
+                    }
+
+                    OutlinedTextField(
+                        value = kondisiCatatan, onValueChange = { kondisiCatatan = it },
+                        label = { Text("Catatan Kondisi Kendaraan") }, minLines = 2,
+                        shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                    )
+
+                    selectedRental?.let { r ->
+                        val lateDays = Formatters.calculateLateDays(r.tanggalSelesai, tanggalKembali)
+                        val lateFee = Formatters.calculateLateFee(lateDays, r.dendaPerHari)
+                        val finalTotal = r.totalBiaya + lateFee + damageAmount
+                        SummaryBox {
+                            Text("Ringkasan Biaya Akhir", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = InkPrimary)
+                            InfoRow("Jadwal Selesai", Formatters.formatDisplayDate(r.tanggalSelesai))
+                            InfoRow("Hari Terlambat", "$lateDays hari")
+                            InfoRow("Denda Keterlambatan", Formatters.formatRupiah(lateFee))
+                            InfoRow("Biaya Kerusakan", Formatters.formatRupiah(damageAmount))
+                            InfoRow("Total Biaya Akhir", Formatters.formatRupiah(finalTotal), emphasize = true)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { selectedRental?.let { onSave(it, tanggalKembali, kondisiCatatan, biayaKerusakan, statusKendaraanBaru) } },
+                enabled = !isSubmitting && selectedRental != null,
+                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
+                shape = RoundedCornerShape(dimensionResource(R.dimen.padding_card))
+            ) { Text(stringResource(R.string.action_save), fontWeight = FontWeight.SemiBold) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), color = InkSecondary) }
+        }
+    )
+}
