@@ -81,3 +81,128 @@ fun AdminReturnsScreen(viewModel: ReturnViewModel) {
         uiState.errorMessage?.let { snackbarHostState.showSnackbar(it); viewModel.clearMessages() }
         uiState.successMessage?.let { snackbarHostState.showSnackbar(it); viewModel.clearMessages() }
     }
+
+    Scaffold(
+        containerColor = CanvasBg,
+        topBar = {
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(stringResource(R.string.admin_returns_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = InkPrimary)
+                            Text("${uiState.filteredReturns.size} catatan pengembalian", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceWhite),
+                    actions = {
+                        IconButton(onClick = { viewModel.saveReturnsReportToLocal() }) {
+                            Icon(Icons.Default.PictureAsPdf, "Simpan laporan PDF", tint = BrandPrimary)
+                        }
+                        IconButton(onClick = { viewModel.loadReturnsAndActiveRentals() }) {
+                            Icon(Icons.Default.Refresh, stringResource(R.string.action_refresh), tint = InkPrimary)
+                        }
+                    }
+                )
+                HorizontalDivider(color = BorderSubtle)
+            }
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { showCreateDialog = true },
+                containerColor = BrandPrimary,
+                contentColor = Color.White,
+                shape = RoundedCornerShape(dimensionResource(R.dimen.padding_medium))
+            ) { Icon(Icons.Default.Add, contentDescription = "Catat pengembalian") }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
+        PullToRefreshBox(
+            isRefreshing = uiState.isLoading && uiState.allReturns.isNotEmpty(),
+            onRefresh = { viewModel.loadReturnsAndActiveRentals() },
+            modifier = Modifier.fillMaxSize().padding(padding)
+        ) {
+            Column(modifier = Modifier.fillMaxSize().padding(horizontal = dimensionResource(R.dimen.padding_medium))) {
+                Spacer(modifier = Modifier.height(14.dp))
+                RentDriveSearchBar(uiState.searchQuery, viewModel::onSearchQueryChange, "Cari kode transaksi, pelanggan, merek, atau nopol…")
+                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_card)))
+
+                when {
+                    uiState.isLoading && uiState.allReturns.isEmpty() -> LoadingView()
+                    uiState.errorMessage != null && uiState.allReturns.isEmpty() -> ErrorStateView(uiState.errorMessage.orEmpty(), viewModel::loadReturnsAndActiveRentals)
+                    uiState.filteredReturns.isEmpty() -> EmptyStateView(
+                        title = "Belum Ada Riwayat Pengembalian",
+                        subtitle = "Tekan tombol + untuk mencatat pengembalian transaksi yang Sedang Berjalan.",
+                        icon = Icons.AutoMirrored.Filled.AssignmentReturn
+                    )
+                    else -> {
+                        LazyColumn(
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            contentPadding = PaddingValues(bottom = 84.dp)
+                        ) {
+                            items(uiState.filteredReturns, key = { it.id }) { item ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(dimensionResource(R.dimen.radius_card)),
+                                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                                    border = BorderStroke(1.dp, BorderSubtle),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                                ) {
+                                    Column(modifier = Modifier.padding(dimensionResource(R.dimen.padding_medium))) {
+                                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(item.kodePengembalian, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = BrandPrimary)
+                                                Text("Sewa: ${item.kodeTransaksi ?: "-"} · ${item.namaPelanggan ?: "-"}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = InkPrimary)
+                                            }
+                                            Row {
+                                                IconButton(onClick = { editingReturn = item }) { Icon(Icons.Default.Edit, stringResource(R.string.action_edit), tint = BrandPrimary) }
+                                                IconButton(onClick = { deletingReturn = item }) { Icon(Icons.Default.Delete, stringResource(R.string.action_delete), tint = MaterialTheme.colorScheme.error) }
+                                            }
+                                        }
+                                        Text("${item.vehicleDisplayName} (${item.nomorPolisi ?: "-"})", style = MaterialTheme.typography.bodySmall, color = InkSecondary)
+                                        HorizontalDivider(color = BorderSubtle, modifier = Modifier.padding(vertical = dimensionResource(R.dimen.padding_small)))
+                                        InfoRow("Tanggal Kembali", Formatters.formatDisplayDate(item.tanggalKembali))
+                                        InfoRow("Keterlambatan", "${item.hariTerlambat} hari")
+                                        InfoRow("Denda Keterlambatan", Formatters.formatRupiah(item.totalDenda))
+                                        InfoRow("Biaya Kerusakan", Formatters.formatRupiah(item.biayaKerusakan))
+                                        InfoRow("Total Biaya Akhir", Formatters.formatRupiah(item.totalBiayaAkhir), emphasize = true)
+                                        InfoRow("Kondisi Unit", item.kondisiKendaraan)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCreateDialog) {
+        CreateReturnDialog(
+            activeRentals = uiState.activeRentals,
+            isSubmitting = uiState.isSubmitting,
+            onDismiss = { showCreateDialog = false },
+            onSave = { rental, tanggalKembali, kondisi, biayaKerusakan, statusBaru ->
+                viewModel.createReturn(rental, tanggalKembali, kondisi, biayaKerusakan, statusBaru) { showCreateDialog = false }
+            }
+        )
+    }
+
+    editingReturn?.let { item ->
+        EditReturnDialog(
+            item = item,
+            isSubmitting = uiState.isSubmitting,
+            onSave = { kondisi, biaya -> viewModel.updateReturn(item.id, kondisi, biaya) { editingReturn = null } },
+            onDismiss = { editingReturn = null }
+        )
+    }
+
+    deletingReturn?.let { item ->
+        ConfirmActionDialog(
+            title = "Hapus Data Pengembalian",
+            message = "Menghapus '${item.kodePengembalian}' akan mengembalikan status transaksi menjadi 'Sedang Berjalan' dan unit menjadi 'Disewa'. Lanjutkan?",
+            confirmText = stringResource(R.string.action_delete),
+            onConfirm = { viewModel.deleteReturn(item); deletingReturn = null },
+            onDismiss = { deletingReturn = null }
+        )
+    }
+}
