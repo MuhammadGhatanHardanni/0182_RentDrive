@@ -159,3 +159,170 @@ fun RentDriveNavGraph(container: AppContainer) {
                         }
                     )
                 }
+
+                composable(Routes.REGISTER) {
+                    RegisterScreen(
+                        authViewModel = authViewModel,
+                        onRegisterSuccess = { msg -> loginBannerMessage = msg; navController.popBackStack() },
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(Routes.CUSTOMER_CATALOG) {
+                    CustomerCatalogScreen(
+                        customerName = session.namaLengkap,
+                        verificationStatus = session.statusVerifikasi,
+                        vehicleViewModel = vehicleViewModel,
+                        rentalViewModel = rentalViewModel,
+                        onVehicleClick = { navController.navigate(Routes.vehicleDetail(it)) },
+                        onOpenRentals = { navigateBottomTab(Routes.CUSTOMER_RENTALS) },
+                        onOpenProfile = { navigateBottomTab(Routes.CUSTOMER_PROFILE) }
+                    )
+                }
+
+                composable(Routes.CUSTOMER_RENTALS) {
+                    CustomerRentalsScreen(
+                        rentalViewModel = rentalViewModel,
+                        archiveViewModel = archiveViewModel,
+                        onRentalClick = { navController.navigate(Routes.rentalDetail(it)) }
+                    )
+                }
+
+                composable(Routes.CUSTOMER_ARCHIVE) {
+                    LocalArchiveScreen(
+                        viewModel = archiveViewModel,
+                        title = stringResource(R.string.archive_title_customer),
+                        subtitle = stringResource(R.string.archive_subtitle_customer),
+                        showBackButton = true,
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(Routes.CUSTOMER_PROFILE) {
+                    ProfileScreen(
+                        profileViewModel = profileViewModel,
+                        authViewModel = authViewModel,
+                        accessToken = container.sessionManager.getAccessToken(),
+                        showBackButton = false,
+                        onOpenLocalArchive = { navController.navigate(Routes.CUSTOMER_ARCHIVE) },
+                        onLoggedOut = {
+                            loginBannerMessage = "Anda telah keluar dari aplikasi."
+                            navController.navigate(Routes.LOGIN) {
+                                popUpTo(0) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
+
+                composable(Routes.ADMIN_DASHBOARD) {
+                    AdminDashboardScreen(
+                        adminName = session.namaLengkap,
+                        vehicleViewModel = vehicleViewModel,
+                        rentalViewModel = rentalViewModel,
+                        userViewModel = userViewModel,
+                        onNavigateProfile = { navController.navigate(Routes.ADMIN_PROFILE) },
+                        onNavigateCategories = { navController.navigate(Routes.ADMIN_CATEGORIES) },
+                        onNavigateVehicles = { navigateBottomTab(Routes.ADMIN_VEHICLES) },
+                        onNavigateRentals = { navigateBottomTab(Routes.ADMIN_RENTALS) },
+                        onNavigateReturns = { navigateBottomTab(Routes.ADMIN_RETURNS) },
+                        onNavigateUsers = { navController.navigate(Routes.ADMIN_USERS) },
+                        onNavigateLocalArchive = { navController.navigate(Routes.ADMIN_ARCHIVE) }
+                    )
+                }
+
+                composable(Routes.ADMIN_CATEGORIES) {
+                    AdminCategoriesScreen(categoryViewModel, onNavigateBack = { navController.popBackStack() })
+                }
+
+                composable(Routes.ADMIN_USERS) {
+                    AdminUsersScreen(
+                        viewModel = userViewModel,
+                        accessToken = container.sessionManager.getAccessToken(),
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(Routes.ADMIN_VEHICLES) {
+                    AdminVehiclesScreen(vehicleViewModel) { navController.navigate(Routes.vehicleDetail(it)) }
+                }
+
+                composable(Routes.ADMIN_RENTALS) {
+                    AdminRentalsScreen(rentalViewModel) { navController.navigate(Routes.rentalDetail(it)) }
+                }
+
+                composable(Routes.ADMIN_RETURNS) {
+                    AdminReturnsScreen(returnViewModel)
+                }
+
+                composable(Routes.ADMIN_ARCHIVE) {
+                    LocalArchiveScreen(
+                        viewModel = archiveViewModel,
+                        title = stringResource(R.string.archive_title_admin),
+                        subtitle = stringResource(R.string.archive_subtitle_admin),
+                        showBackButton = true,
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(Routes.ADMIN_PROFILE) {
+                    ProfileScreen(
+                        profileViewModel = profileViewModel,
+                        authViewModel = authViewModel,
+                        accessToken = container.sessionManager.getAccessToken(),
+                        showBackButton = true,
+                        onNavigateBack = { navController.popBackStack() },
+                        onOpenLocalArchive = { navController.navigate(Routes.ADMIN_ARCHIVE) },
+                        onLoggedOut = {
+                            loginBannerMessage = "Anda telah keluar dari sesi Admin."
+                            navController.navigate(Routes.LOGIN) {
+                                popUpTo(0) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    )
+                }
+
+                composable(Routes.VEHICLE_DETAIL, listOf(navArgument("vehicleId") { type = NavType.IntType })) { entry ->
+                    VehicleDetailScreen(
+                        vehicleId = entry.arguments?.getInt("vehicleId") ?: 0,
+                        vehicleViewModel = vehicleViewModel,
+                        isAdmin = session.isAdmin,
+                        isVerified = session.isVerified,
+                        verificationStatus = session.statusVerifikasi,
+                        onNavigateBack = { navController.popBackStack() },
+                        onNavigateToVerification = { navigateBottomTab(Routes.CUSTOMER_PROFILE) },
+                        onBookNow = { navController.navigate(Routes.bookingForm(it)) }
+                    )
+                }
+
+                composable(Routes.BOOKING_FORM, listOf(navArgument("vehicleId") { type = NavType.IntType })) { entry ->
+                    BookingFormScreen(
+                        vehicleId = entry.arguments?.getInt("vehicleId") ?: 0,
+                        vehicleViewModel = vehicleViewModel,
+                        rentalViewModel = rentalViewModel,
+                        isVerified = session.isVerified,
+                        verificationStatus = session.statusVerifikasi,
+                        onNavigateBack = { navController.popBackStack() },
+                        onNavigateToVerification = { navigateBottomTab(Routes.CUSTOMER_PROFILE) },
+                        onBookingCreated = { id ->
+                            navController.navigate(Routes.rentalDetail(id)) { popUpTo(Routes.CUSTOMER_CATALOG) }
+                        }
+                    )
+                }
+
+                composable(Routes.RENTAL_DETAIL, listOf(navArgument("rentalId") { type = NavType.IntType })) { entry ->
+                    RentalDetailScreen(
+                        rentalId = entry.arguments?.getInt("rentalId") ?: 0,
+                        rentalViewModel = rentalViewModel,
+                        isAdmin = session.isAdmin,
+                        onNavigateBack = { navController.popBackStack() },
+                        onOpenLocalArchive = {
+                            navController.navigate(if (session.isAdmin) Routes.ADMIN_ARCHIVE else Routes.CUSTOMER_ARCHIVE)
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
