@@ -113,3 +113,114 @@ class VehicleViewModel(
             )
         }
     }
+
+    private fun applyFilters(
+        list: List<VehicleDto>,
+        query: String,
+        categoryId: Int?,
+        status: String
+    ): List<VehicleDto> {
+        val q = query.trim().lowercase()
+        return list.filter { v ->
+            val matchQuery = q.isBlank() ||
+                v.merek.lowercase().contains(q) ||
+                v.model.lowercase().contains(q) ||
+                v.nomorPolisi.lowercase().contains(q) ||
+                v.namaKategori.orEmpty().lowercase().contains(q)
+            val matchCat = categoryId == null || v.categoryId == categoryId
+            val matchStatus = status == "Semua" || v.status.equals(status, ignoreCase = true)
+            matchQuery && matchCat && matchStatus
+        }
+    }
+
+    fun saveVehicle(
+        editingId: Int?,
+        categoryId: Int?,
+        merek: String,
+        model: String,
+        nomorPolisi: String,
+        tahunRaw: String,
+        transmisi: String,
+        kapasitasRaw: String,
+        tarifHarianRaw: String,
+        fotoUrl: String,
+        status: String,
+        onSuccess: () -> Unit
+    ) {
+        val err = (if (categoryId == null || categoryId <= 0) "Kategori kendaraan wajib dipilih" else null)
+            ?: Validators.validateRequired(merek, "Merek kendaraan")
+            ?: Validators.validateRequired(model, "Model kendaraan")
+            ?: Validators.validateRequired(nomorPolisi, "Nomor polisi")
+            ?: Validators.validateVehicleYear(tahunRaw)
+            ?: Validators.validatePassengerCapacity(kapasitasRaw)
+            ?: Validators.validatePositiveNumber(tarifHarianRaw, "Tarif sewa harian")
+        if (err != null) {
+            _uiState.update { it.copy(errorMessage = err) }
+            return
+        }
+
+        val req = VehicleRequest(
+            categoryId = categoryId!!,
+            merek = merek.trim(),
+            model = model.trim(),
+            nomorPolisi = nomorPolisi.trim().uppercase(),
+            tahun = tahunRaw.toInt(),
+            transmisi = transmisi,
+            kapasitasPenumpang = kapasitasRaw.toInt(),
+            tarifHarian = tarifHarianRaw.toDouble(),
+            fotoKendaraan = fotoUrl.trim().takeIf { it.isNotBlank() },
+            status = status
+        )
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            val result = if (editingId == null) {
+                vehicleRepository.createVehicle(req)
+            } else {
+                vehicleRepository.updateVehicle(editingId, req)
+            }
+            when (result) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            successMessage = result.message.ifBlank {
+                                if (editingId == null) "Unit kendaraan berhasil ditambahkan."
+                                else "Data unit kendaraan berhasil diperbarui."
+                            }
+                        )
+                    }
+                    onSuccess()
+                    loadVehiclesAndCategories()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = result.message) }
+                }
+            }
+        }
+    }
+
+    fun deleteVehicle(vehicle: VehicleDto) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            when (val res = vehicleRepository.deleteVehicle(vehicle.id)) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            successMessage = res.data.ifBlank { "Unit kendaraan berhasil dihapus." }
+                        )
+                    }
+                    loadVehiclesAndCategories()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = res.message) }
+                }
+            }
+        }
+    }
+
+    fun clearMessages() {
+        _uiState.update { it.copy(errorMessage = null, successMessage = null) }
+    }
+}
