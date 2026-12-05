@@ -112,3 +112,195 @@ fun VehicleDetailScreen(
     }
 
     val vehicle = uiState.selectedVehicle
+
+    Scaffold(
+        containerColor = CanvasBg,
+        bottomBar = {
+            if (vehicle != null && !isAdmin) {
+                val isAvailable = vehicle.status.equals(AppConstants.VehicleStatus.TERSEDIA, ignoreCase = true)
+                Surface(
+                    color = SurfaceWhite,
+                    shadowElevation = 8.dp
+                ) {
+                    Column {
+                        HorizontalDivider(color = BorderSubtle)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column {
+                                Text(
+                                    text = "Tarif Sewa",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkSecondary
+                                )
+                                Row(verticalAlignment = Alignment.Bottom) {
+                                    Text(
+                                        text = Formatters.formatRupiah(vehicle.tarifHarian),
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = BrandPrimary
+                                    )
+                                    Text(
+                                        text = " /hari",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = InkSecondary,
+                                        modifier = Modifier.padding(bottom = 2.dp)
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(16.dp))
+                            RentDrivePrimaryButton(
+                                text = if (isAvailable) stringResource(R.string.vehicle_book_now) else vehicle.status,
+                                enabled = isAvailable,
+                                showArrow = isAvailable,
+                                onClick = {
+                                    if (isVerified) {
+                                        onBookNow(vehicle.id)
+                                    } else {
+                                        showVerificationDialog = true
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    ) { padding ->
+        when {
+            uiState.isLoading && vehicle == null -> LoadingView("Memuat detail kendaraan...")
+            uiState.errorMessage != null && vehicle == null -> ErrorStateView(
+                message = uiState.errorMessage.orEmpty(),
+                onRetry = { vehicleViewModel.loadVehicleDetail(vehicleId) }
+            )
+            vehicle != null -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(bottom = padding.calculateBottomPadding())
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(280.dp)
+                            .background(BrandPrimaryDark)
+                    ) {
+                        VehiclePhoto(
+                            photoUrl = vehicle.fotoKendaraan,
+                            contentDescription = vehicle.displayName,
+                            categoryName = vehicle.namaKategori,
+                            modelName = vehicle.displayName,
+                            cornerRadius = 0,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        0f to Color.Black.copy(alpha = 0.52f),
+                                        0.42f to Color.Transparent,
+                                        1f to Color.Black.copy(alpha = 0.35f)
+                                    )
+                                )
+                        )
+                        RentDriveStepHeader(
+                            currentStep = 1,
+                            totalSteps = if (isAdmin) 1 else 2,
+                            onBack = onNavigateBack,
+                            darkSurface = true,
+                            title = stringResource(R.string.vehicle_detail_title)
+                        )
+                    }
+
+                    CurvedSheetContainer(
+                        modifier = Modifier.offset(y = (-24).dp),
+                        showHandle = false,
+                        backgroundColor = CanvasBg
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(dimensionResource(R.dimen.padding_large)),
+                            verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_medium))
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = BrandSoftBg
+                                ) {
+                                    Text(
+                                        text = vehicle.namaKategori ?: "Mobil",
+                                        color = BrandOnSoft,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                                    )
+                                }
+                                StatusBadge(vehicle.status)
+                            }
+
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = "${vehicle.displayName} ${vehicle.tahun}",
+                                    style = MaterialTheme.typography.headlineSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = InkPrimary
+                                )
+                                Text(
+                                    text = vehicle.deskripsiKategori?.takeIf { it.isNotBlank() }
+                                        ?: "Armada terawat dan siap digunakan untuk perjalanan Anda.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = InkSecondary
+                                )
+                            }
+
+                            // Clean borderless 4-icon spec strip (Matches revised Figma 04 — Detail & Sewa)
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(16.dp),
+                                color = SurfaceWhite
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 14.dp, horizontal = 8.dp),
+                                    horizontalArrangement = Arrangement.SpaceEvenly
+                                ) {
+                                    InlineSpecColumn(
+                                        icon = Icons.Default.Settings,
+                                        label = "Transmisi",
+                                        value = vehicle.transmisi,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    InlineSpecColumn(
+                                        icon = Icons.Default.People,
+                                        label = "Kursi",
+                                        value = "${vehicle.kapasitasPenumpang} Orang",
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    InlineSpecColumn(
+                                        icon = Icons.Default.CalendarToday,
+                                        label = "Tahun",
+                                        value = vehicle.tahun.toString(),
+                                        modifier = Modifier.weight(0.85f)
+                                    )
+                                    InlineSpecColumn(
+                                        icon = Icons.Default.Badge,
+                                        label = "Plat",
+                                        value = vehicle.nomorPolisi,
+                                        modifier = Modifier.weight(1.1f)
+                                    )
+                                }
+                            }
