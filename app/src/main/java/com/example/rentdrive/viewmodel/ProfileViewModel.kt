@@ -59,3 +59,91 @@ class ProfileViewModel(
             _uiState.update { it.copy(errorMessage = firstErr) }
             return
         }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSaving = true, errorMessage = null, successMessage = null) }
+            when (
+                val result = authRepository.updateProfile(
+                    namaLengkap = namaLengkap,
+                    noTelepon = noTelepon,
+                    alamat = alamat,
+                    newPassword = newPassword
+                )
+            ) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSaving = false,
+                            profile = result.data,
+                            successMessage = result.message.ifBlank { "Profil berhasil diperbarui." }
+                        )
+                    }
+                    onSuccess()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSaving = false, errorMessage = result.message) }
+                }
+            }
+        }
+    }
+
+    fun submitVerification(
+        context: Context,
+        alamat: String,
+        noKtp: String,
+        noSim: String,
+        ktpUri: Uri?,
+        simUri: Uri?,
+        onSuccess: () -> Unit = {}
+    ) {
+        val current = _uiState.value.profile
+        val err = Validators.validateRequired(alamat, "Alamat domisili")
+            ?: Validators.validateKtp(noKtp)
+            ?: Validators.validateSim(noSim)
+            ?: (if (ktpUri == null && current?.fotoKtp.isNullOrBlank()) "Foto KTP wajib dipilih terlebih dahulu" else null)
+            ?: (if (simUri == null && current?.fotoSim.isNullOrBlank()) "Foto SIM A wajib dipilih terlebih dahulu" else null)
+
+        if (err != null) {
+            _uiState.update { it.copy(errorMessage = err) }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(isSubmittingVerification = true, errorMessage = null, successMessage = null)
+            }
+            when (
+                val result = authRepository.submitVerification(
+                    context = context,
+                    alamat = alamat,
+                    noKtp = noKtp,
+                    noSim = noSim,
+                    ktpUri = ktpUri,
+                    simUri = simUri
+                )
+            ) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmittingVerification = false,
+                            profile = result.data,
+                            successMessage = result.message.ifBlank {
+                                "Dokumen verifikasi berhasil dikirim dan menunggu persetujuan Admin."
+                            }
+                        )
+                    }
+                    onSuccess()
+                }
+                is Resource.Error -> {
+                    _uiState.update {
+                        it.copy(isSubmittingVerification = false, errorMessage = result.message)
+                    }
+                }
+            }
+        }
+    }
+
+    fun clearMessages() {
+        _uiState.update { it.copy(errorMessage = null, successMessage = null) }
+    }
+}
