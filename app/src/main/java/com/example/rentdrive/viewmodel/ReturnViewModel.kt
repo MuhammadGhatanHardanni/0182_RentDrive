@@ -113,3 +113,117 @@ class ReturnViewModel(
         } else {
             AppConstants.VehicleStatus.TERSEDIA
         }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            val req = CreateReturnRequest(
+                rentalId = rental.id,
+                tanggalKembali = tanggalKembali.trim(),
+                kondisiKendaraan = kondisiKendaraan.trim(),
+                biayaKerusakan = damageCost,
+                statusKendaraanBaru = resolvedStatus
+            )
+            when (val res = returnRepository.createReturn(req)) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            successMessage = res.message.ifBlank {
+                                "Pengembalian tercatat (${res.data.kodePengembalian})."
+                            }
+                        )
+                    }
+                    onSuccess()
+                    loadReturnsAndActiveRentals()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = res.message) }
+                }
+            }
+        }
+    }
+
+    fun updateReturn(
+        returnId: Int,
+        kondisiKendaraan: String,
+        biayaKerusakanRaw: String,
+        onSuccess: () -> Unit
+    ) {
+        val cleanDamage = biayaKerusakanRaw.trim().ifBlank { "0" }
+        val err = Validators.validateRequired(kondisiKendaraan, "Catatan kondisi kendaraan")
+            ?: Validators.validateNonNegativeNumber(cleanDamage, "Biaya kerusakan")
+        if (err != null) {
+            _uiState.update { it.copy(errorMessage = err) }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            when (val res = returnRepository.updateReturn(returnId, kondisiKendaraan.trim(), cleanDamage.toDouble())) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            successMessage = res.message.ifBlank { "Catatan pengembalian berhasil diperbarui." }
+                        )
+                    }
+                    onSuccess()
+                    loadReturnsAndActiveRentals()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = res.message) }
+                }
+            }
+        }
+    }
+
+    fun deleteReturn(item: ReturnDto) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            when (val res = returnRepository.deleteReturn(item.id)) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            successMessage = res.data.ifBlank {
+                                "Data pengembalian dihapus. Transaksi dikembalikan menjadi Sedang Berjalan."
+                            }
+                        )
+                    }
+                    loadReturnsAndActiveRentals()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = res.message) }
+                }
+            }
+        }
+    }
+
+    fun saveReturnsReportToLocal() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            fileStorageManager.saveReturnsReport(_uiState.value.filteredReturns)
+                .onSuccess { doc ->
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            lastSavedFileName = doc.fileName,
+                            successMessage = "Laporan pengembalian disimpan: ${doc.fileName}"
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            errorMessage = err.localizedMessage ?: "Gagal menyimpan laporan pengembalian."
+                        )
+                    }
+                }
+        }
+    }
+
+    fun clearMessages() {
+        _uiState.update { it.copy(errorMessage = null, successMessage = null, lastSavedFileName = null) }
+    }
+}
