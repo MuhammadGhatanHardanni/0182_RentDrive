@@ -67,3 +67,77 @@ class CategoryViewModel(
                 it.deskripsi.orEmpty().lowercase().contains(q)
         }
     }
+
+    fun saveCategory(
+        editingId: Int?,
+        namaKategori: String,
+        deskripsi: String,
+        dendaRaw: String,
+        onSuccess: () -> Unit
+    ) {
+        val err = Validators.validateRequired(namaKategori, "Nama kategori")
+            ?: Validators.validateNonNegativeNumber(dendaRaw, "Denda keterlambatan per hari")
+        if (err != null) {
+            _uiState.update { it.copy(errorMessage = err) }
+            return
+        }
+
+        val request = CategoryRequest(
+            namaKategori = namaKategori.trim(),
+            deskripsi = deskripsi.trim().takeIf { it.isNotBlank() },
+            dendaPerHari = dendaRaw.toDouble()
+        )
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            val result = if (editingId == null) {
+                categoryRepository.createCategory(request)
+            } else {
+                categoryRepository.updateCategory(editingId, request)
+            }
+
+            when (result) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            successMessage = result.message.ifBlank {
+                                if (editingId == null) "Kategori berhasil ditambahkan."
+                                else "Kategori berhasil diperbarui."
+                            }
+                        )
+                    }
+                    onSuccess()
+                    loadCategories()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = result.message) }
+                }
+            }
+        }
+    }
+
+    fun deleteCategory(category: CategoryDto) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            when (val result = categoryRepository.deleteCategory(category.id)) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            successMessage = result.data.ifBlank { "Kategori berhasil dihapus." }
+                        )
+                    }
+                    loadCategories()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = result.message) }
+                }
+            }
+        }
+    }
+
+    fun clearMessages() {
+        _uiState.update { it.copy(errorMessage = null, successMessage = null) }
+    }
+}
