@@ -81,3 +81,119 @@ fun AdminVehiclesScreen(
         uiState.errorMessage?.let { snackbarHostState.showSnackbar(it); viewModel.clearMessages() }
         uiState.successMessage?.let { snackbarHostState.showSnackbar(it); viewModel.clearMessages() }
     }
+
+    Scaffold(
+        containerColor = CanvasBg,
+        topBar = {
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(stringResource(R.string.admin_vehicles_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold, color = InkPrimary)
+                            Text("${uiState.filteredVehicles.size} unit kendaraan", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = SurfaceWhite),
+                    actions = {
+                        IconButton(onClick = { viewModel.loadVehiclesAndCategories() }) {
+                            Icon(Icons.Default.Refresh, stringResource(R.string.action_refresh), tint = BrandPrimary)
+                        }
+                    }
+                )
+                HorizontalDivider(color = BorderSubtle)
+            }
+        },
+        floatingActionButton = {
+            FloatingActionButton(
+                onClick = { editingVehicle = null; showFormDialog = true },
+                containerColor = BrandPrimary,
+                contentColor = Color.White,
+                shape = RoundedCornerShape(dimensionResource(R.dimen.padding_medium))
+            ) { Icon(Icons.Default.Add, contentDescription = "Tambah kendaraan") }
+        },
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { padding ->
+        PullToRefreshBox(
+            isRefreshing = uiState.isLoading && uiState.allVehicles.isNotEmpty(),
+            onRefresh = { viewModel.loadVehiclesAndCategories() },
+            modifier = Modifier.fillMaxSize().padding(padding)
+        ) {
+            Column(modifier = Modifier.fillMaxSize().padding(horizontal = dimensionResource(R.dimen.padding_medium))) {
+                Spacer(modifier = Modifier.height(14.dp))
+                RentDriveSearchBar(uiState.searchQuery, viewModel::onSearchQueryChange, stringResource(R.string.catalog_search_hint))
+                Spacer(modifier = Modifier.height(10.dp))
+
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small))) {
+                    item {
+                        RentDrivePillTab(stringResource(R.string.label_all), uiState.selectedCategoryId == null, { viewModel.onCategoryFilterChange(null) })
+                    }
+                    items(uiState.categories, key = { it.id }) { cat ->
+                        RentDrivePillTab(cat.namaKategori, uiState.selectedCategoryId == cat.id, { viewModel.onCategoryFilterChange(cat.id) })
+                    }
+                }
+                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_small)))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small))) {
+                    items(AppConstants.VehicleStatus.FILTER_OPTIONS) { status ->
+                        RentDrivePillTab(status, uiState.selectedStatus == status, { viewModel.onStatusFilterChange(status) })
+                    }
+                }
+                Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_card)))
+
+                when {
+                    uiState.isLoading && uiState.allVehicles.isEmpty() -> LoadingView()
+                    uiState.errorMessage != null && uiState.allVehicles.isEmpty() -> ErrorStateView(uiState.errorMessage.orEmpty(), viewModel::loadVehiclesAndCategories)
+                    uiState.filteredVehicles.isEmpty() -> EmptyStateView("Armada Kosong", "Tambahkan unit mobil atau ubah kriteria filter.", Icons.Default.DirectionsCar)
+                    else -> {
+                        LazyColumn(
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            contentPadding = PaddingValues(bottom = 84.dp)
+                        ) {
+                            items(uiState.filteredVehicles, key = { it.id }) { vehicle ->
+                                VehicleCard(
+                                    vehicle = vehicle,
+                                    onClick = { onVehicleDetailClick(vehicle.id) },
+                                    trailingActions = {
+                                        TextButton(onClick = { editingVehicle = vehicle; showFormDialog = true }) {
+                                            Icon(Icons.Default.Edit, null, tint = BrandPrimary, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.size(4.dp))
+                                            Text(stringResource(R.string.action_edit), color = BrandPrimary, fontWeight = FontWeight.SemiBold)
+                                        }
+                                        TextButton(onClick = { deletingVehicle = vehicle }) {
+                                            Icon(Icons.Default.Delete, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.size(4.dp))
+                                            Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold)
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showFormDialog) {
+        VehicleFormDialog(
+            editingVehicle = editingVehicle,
+            categories = uiState.categories,
+            isSubmitting = uiState.isSubmitting,
+            onDismiss = { showFormDialog = false },
+            onSave = { catId, merek, model, nopol, tahun, transmisi, kapasitas, tarifHarian, foto, status ->
+                viewModel.saveVehicle(editingVehicle?.id, catId, merek, model, nopol, tahun, transmisi, kapasitas, tarifHarian, foto, status) {
+                    showFormDialog = false
+                }
+            }
+        )
+    }
+
+    deletingVehicle?.let { vehicle ->
+        ConfirmActionDialog(
+            title = "Hapus Unit Armada",
+            message = "Apakah Anda yakin ingin menghapus unit '${vehicle.displayName}' (${vehicle.nomorPolisi})?",
+            confirmText = stringResource(R.string.action_delete),
+            onConfirm = { viewModel.deleteVehicle(vehicle); deletingVehicle = null },
+            onDismiss = { deletingVehicle = null }
+        )
+    }
+}
