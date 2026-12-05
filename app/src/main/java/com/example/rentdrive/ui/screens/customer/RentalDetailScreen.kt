@@ -134,3 +134,117 @@ fun RentalDetailScreen(
                         verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
                         RentalStatusTimeline(status = rental.statusSewa)
+
+                        // Unified Receipt Card (Matches Figma 05 — Rincian Penyewaan, zero excessive boxes)
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                            border = BorderStroke(1.dp, BorderSubtle),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                        ) {
+                            Column(modifier = Modifier.padding(16.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = rental.kodeTransaksi,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = BrandPrimary
+                                    )
+                                    StatusBadge(rental.statusSewa)
+                                }
+                                HorizontalDivider(
+                                    color = BorderSubtle,
+                                    modifier = Modifier.padding(vertical = 12.dp)
+                                )
+                                InfoRow("Pelanggan", rental.namaPelanggan ?: "-")
+                                InfoRow("Kendaraan", rental.vehicleDisplayName)
+                                InfoRow("Nomor Polisi", rental.nomorPolisi ?: "-")
+                                InfoRow("Kategori", rental.namaKategori ?: "-")
+                                InfoRow("Tanggal Mulai", Formatters.formatDisplayDate(rental.tanggalMulai))
+                                InfoRow("Tanggal Selesai", Formatters.formatDisplayDate(rental.tanggalSelesai))
+                                InfoRow("Durasi", "$duration hari")
+                                if (!rental.catatan.isNullOrBlank()) {
+                                    InfoRow("Catatan", rental.catatan)
+                                }
+
+                                HorizontalDivider(
+                                    color = BorderSubtle,
+                                    modifier = Modifier.padding(vertical = 12.dp)
+                                )
+                                Text(
+                                    text = "Rincian Pembayaran",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkPrimary
+                                )
+                                Spacer(modifier = Modifier.height(6.dp))
+                                InfoRow("Tarif Harian", Formatters.formatRupiah(rental.tarifHarian))
+                                InfoRow(
+                                    "Total Biaya Sewa",
+                                    Formatters.formatRupiah(rental.totalBiaya),
+                                    emphasize = rental.returnDetail == null
+                                )
+
+                                rental.returnDetail?.let { ret ->
+                                    HorizontalDivider(
+                                        color = BorderSubtle,
+                                        modifier = Modifier.padding(vertical = 12.dp)
+                                    )
+                                    Text(
+                                        text = "Pengembalian, Denda & Kerusakan",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = InkPrimary
+                                    )
+                                    Spacer(modifier = Modifier.height(6.dp))
+                                    InfoRow("Kode Pengembalian", ret.kodePengembalian)
+                                    InfoRow("Tanggal Kembali", Formatters.formatDisplayDate(ret.tanggalKembali))
+                                    InfoRow("Hari Terlambat", "${ret.hariTerlambat} hari")
+                                    InfoRow("Denda Keterlambatan", Formatters.formatRupiah(ret.totalDenda))
+                                    InfoRow("Biaya Kerusakan", Formatters.formatRupiah(ret.biayaKerusakan))
+                                    InfoRow("Kondisi Kendaraan", ret.kondisiKendaraan)
+                                    HorizontalDivider(
+                                        color = BorderSubtle,
+                                        modifier = Modifier.padding(vertical = 8.dp)
+                                    )
+                                    val finalTotal = rental.totalBiaya + ret.totalDenda + ret.biayaKerusakan
+                                    InfoRow(
+                                        "Total Biaya Akhir",
+                                        Formatters.formatRupiah(finalTotal),
+                                        emphasize = true
+                                    )
+                                }
+                            }
+                        }
+
+                        RentDrivePrimaryButton(
+                            text = stringResource(R.string.rental_save_pdf),
+                            isLoading = uiState.isSubmitting,
+                            showArrow = false,
+                            onClick = { rentalViewModel.saveBookingReceiptToLocal(rental) }
+                        )
+
+                        OutlinedButton(
+                            onClick = onOpenLocalArchive,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(dimensionResource(R.dimen.button_height)),
+                            shape = RoundedCornerShape(dimensionResource(R.dimen.radius_input)),
+                            border = BorderStroke(1.dp, BorderSubtle),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = SurfaceWhite,
+                                contentColor = InkPrimary
+                            )
+                        ) {
+                            Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = BrandPrimary)
+                            Spacer(modifier = Modifier.size(dimensionResource(R.dimen.padding_small)))
+                            Text(
+                                text = if (isAdmin) stringResource(R.string.archive_title_admin) else stringResource(R.string.rental_open_receipts),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
