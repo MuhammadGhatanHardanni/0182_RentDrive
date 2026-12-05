@@ -92,3 +92,111 @@ internal fun UserVerificationReviewDialog(
                     contentDescription = "Foto KTP ${user.namaLengkap}",
                     modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(14.dp))
                 )
+
+                Text("Foto SIM", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = InkPrimary)
+                AuthenticatedDocumentImage(
+                    url = user.simDocumentUrl(BuildConfig.BASE_URL),
+                    accessToken = accessToken,
+                    contentDescription = "Foto SIM ${user.namaLengkap}",
+                    modifier = Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(14.dp))
+                )
+            }
+        },
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small))) {
+                OutlinedButton(
+                    onClick = onReject,
+                    enabled = !isSubmitting,
+                    shape = RoundedCornerShape(dimensionResource(R.dimen.padding_card)),
+                    border = BorderStroke(1.dp, StatusDangerFg.copy(alpha = 0.45f)),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusDangerFg)
+                ) { Text(stringResource(R.string.admin_verify_reject), fontWeight = FontWeight.SemiBold) }
+                Button(
+                    onClick = onApprove,
+                    enabled = !isSubmitting,
+                    shape = RoundedCornerShape(dimensionResource(R.dimen.padding_card)),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary)
+                ) { Text(stringResource(R.string.admin_verify_approve), fontWeight = FontWeight.SemiBold) }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close), color = InkSecondary) }
+        }
+    )
+}
+
+@Composable
+internal fun UserFormDialog(
+    editingUser: UserDto?,
+    isSubmitting: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (nama: String, email: String, telp: String, password: String, role: String) -> Unit
+) {
+    var nama by remember(editingUser) { mutableStateOf(editingUser?.namaLengkap.orEmpty()) }
+    var email by remember(editingUser) { mutableStateOf(editingUser?.email.orEmpty()) }
+    var telp by remember(editingUser) { mutableStateOf(editingUser?.noTelepon.orEmpty()) }
+    var password by remember(editingUser) { mutableStateOf("") }
+    var role by remember(editingUser) { mutableStateOf(editingUser?.role ?: AppConstants.Roles.PELANGGAN) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(dimensionResource(R.dimen.radius_dialog)),
+        title = {
+            Text(
+                if (editingUser == null) "Tambah Pengguna Baru" else "Ubah Data Pengguna",
+                fontWeight = FontWeight.Bold,
+                color = InkPrimary
+            )
+        },
+        text = {
+            val colors = rentDriveInputColors()
+            val radius = dimensionResource(R.dimen.radius_input)
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = nama, onValueChange = { nama = it },
+                    label = { Text(stringResource(R.string.field_full_name)) }, singleLine = true,
+                    shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = email, onValueChange = { email = it },
+                    label = { Text(stringResource(R.string.field_email)) }, enabled = editingUser == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), singleLine = true,
+                    shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = telp, onValueChange = { telp = it },
+                    label = { Text(stringResource(R.string.field_phone)) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true,
+                    shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = password, onValueChange = { password = it },
+                    label = { Text(if (editingUser == null) stringResource(R.string.field_password) else "Kata Sandi Baru (Opsional)") },
+                    visualTransformation = PasswordVisualTransformation(), singleLine = true,
+                    shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                )
+                Text("Peran Pengguna:", style = MaterialTheme.typography.labelMedium, color = InkSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small))) {
+                    AppConstants.Roles.ALL.forEach { itemRole ->
+                        RentDrivePillTab(label = itemRole, selected = role == itemRole, onClick = { role = itemRole })
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(nama, email, telp, password, role) },
+                enabled = !isSubmitting,
+                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
+                shape = RoundedCornerShape(dimensionResource(R.dimen.padding_card))
+            ) { Text(stringResource(R.string.action_save), fontWeight = FontWeight.SemiBold) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), color = InkSecondary) }
+        }
+    )
+}
