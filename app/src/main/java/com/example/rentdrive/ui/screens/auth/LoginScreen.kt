@@ -255,3 +255,130 @@ fun LoginScreen(
                         )
 
                         Spacer(modifier = Modifier.height(14.dp))
+
+                        Text(
+                            text = stringResource(R.string.field_password),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = InkPrimary
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it; passwordError = null },
+                            placeholder = {
+                                Text(
+                                    stringResource(R.string.field_password_hint),
+                                    color = InkTertiary,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.Lock,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            },
+                            trailingIcon = {
+                                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                    Icon(
+                                        imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                        contentDescription = "Tampilkan sandi",
+                                        tint = InkSecondary,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                            },
+                            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            isError = passwordError != null,
+                            supportingText = passwordError?.let { { Text(it) } },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = fieldColors,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Spacer(modifier = Modifier.height(24.dp))
+
+                        Button(
+                            onClick = {
+                                emailError = Validators.validateEmail(email)
+                                passwordError = Validators.validatePassword(password, required = true)
+                                if (emailError == null && passwordError == null) {
+                                    authViewModel.login(email, password)
+                                }
+                            },
+                            enabled = !uiState.isLoading,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(54.dp),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = BrandPrimary,
+                                contentColor = Color.White,
+                                disabledContainerColor = BorderSubtle
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(
+                                defaultElevation = 0.dp,
+                                pressedElevation = 0.dp
+                            )
+                        ) {
+                            if (uiState.isLoading) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(22.dp),
+                                    strokeWidth = 2.5.dp,
+                                    color = Color.White
+                                )
+                            } else {
+                                Text(
+                                    text = stringResource(R.string.login_button),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_card))
+                        ) {
+                            HorizontalDivider(color = BorderSubtle, modifier = Modifier.weight(1f))
+                            Text(
+                                text = stringResource(R.string.label_or),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = InkTertiary
+                            )
+                            HorizontalDivider(color = BorderSubtle, modifier = Modifier.weight(1f))
+                        }
+
+                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
+
+                        OutlinedButton(
+                            onClick = onNavigateToRegister,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(dimensionResource(R.dimen.button_height)),
+                            shape = RoundedCornerShape(dimensionResource(R.dimen.radius_input)),
+                            border = BorderStroke(1.2.dp, BorderSubtle),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = SurfaceWhite,
+                                contentColor = InkPrimary
+                            )
+                        ) {
+                            Text(
+                                text = stringResource(R.string.login_register_button),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
