@@ -180,3 +180,205 @@ fun AdminCategoriesScreen(
                     placeholder = "Cari nama kategori..."
                 )
                 Spacer(modifier = Modifier.height(12.dp))
+
+                when {
+                    uiState.isLoading && uiState.allCategories.isEmpty() -> LoadingView("Memuat kategori...")
+                    uiState.errorMessage != null && uiState.allCategories.isEmpty() -> ErrorStateView(
+                        message = uiState.errorMessage.orEmpty(),
+                        onRetry = { viewModel.loadCategories() }
+                    )
+                    uiState.filteredCategories.isEmpty() -> EmptyStateView(
+                        title = "Kategori Kosong",
+                        subtitle = "Tambahkan kategori kendaraan beserta tarif denda keterlambatan per hari.",
+                        icon = Icons.Default.Category
+                    )
+                    else -> {
+                        LazyColumn(
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            contentPadding = PaddingValues(bottom = 84.dp)
+                        ) {
+                            items(uiState.filteredCategories, key = { it.id }) { cat ->
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(18.dp),
+                                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                                    border = BorderStroke(1.dp, BorderSubtle),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = BrandSoftBg,
+                                            modifier = Modifier.size(44.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    Icons.Default.Category,
+                                                    contentDescription = null,
+                                                    tint = BrandPrimary,
+                                                    modifier = Modifier.size(21.dp)
+                                                )
+                                            }
+                                        }
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = cat.namaKategori,
+                                                style = MaterialTheme.typography.titleMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = InkPrimary
+                                            )
+                                            if (!cat.deskripsi.isNullOrBlank()) {
+                                                Text(
+                                                    text = cat.deskripsi,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = InkSecondary
+                                                )
+                                            }
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            Text(
+                                                text = "Denda: ${Formatters.formatRupiah(cat.dendaPerHari)} / hari",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                fontWeight = FontWeight.Bold,
+                                                color = BrandPrimary
+                                            )
+                                            cat.jumlahUnit?.let { count ->
+                                                Text(
+                                                    text = "$count unit terdaftar",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = InkSecondary
+                                                )
+                                            }
+                                        }
+                                        IconButton(onClick = {
+                                            editingCategory = cat
+                                            showFormDialog = true
+                                        }) {
+                                            Icon(Icons.Default.Edit, contentDescription = "Ubah", tint = BrandPrimary)
+                                        }
+                                        IconButton(onClick = { deletingCategory = cat }) {
+                                            Icon(
+                                                Icons.Default.Delete,
+                                                contentDescription = "Hapus",
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showFormDialog) {
+        CategoryFormDialog(
+            editingCategory = editingCategory,
+            isSubmitting = uiState.isSubmitting,
+            onDismiss = { showFormDialog = false },
+            onSave = { nama, desc, denda ->
+                viewModel.saveCategory(editingCategory?.id, nama, desc, denda) {
+                    showFormDialog = false
+                }
+            }
+        )
+    }
+
+    deletingCategory?.let { cat ->
+        ConfirmActionDialog(
+            title = "Hapus Kategori",
+            message = "Apakah Anda yakin ingin menghapus kategori '${cat.namaKategori}'?",
+            confirmText = "Hapus",
+            onConfirm = {
+                viewModel.deleteCategory(cat)
+                deletingCategory = null
+            },
+            onDismiss = { deletingCategory = null }
+        )
+    }
+}
+
+@Composable
+private fun CategoryFormDialog(
+    editingCategory: CategoryDto?,
+    isSubmitting: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (nama: String, deskripsi: String, dendaRaw: String) -> Unit
+) {
+    var nama by remember(editingCategory) { mutableStateOf(editingCategory?.namaKategori.orEmpty()) }
+    var deskripsi by remember(editingCategory) { mutableStateOf(editingCategory?.deskripsi.orEmpty()) }
+    var denda by remember(editingCategory) {
+        mutableStateOf(editingCategory?.dendaPerHari?.toLong()?.toString().orEmpty())
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(24.dp),
+        title = {
+            Text(
+                if (editingCategory == null) "Tambah Kategori Baru" else "Ubah Kategori & Denda",
+                fontWeight = FontWeight.Bold,
+                color = InkPrimary
+            )
+        },
+        text = {
+            val colors = rentDriveInputColors()
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                OutlinedTextField(
+                    value = nama,
+                    onValueChange = { nama = it },
+                    label = { Text("Nama Kategori") },
+                    placeholder = { Text("Contoh: MPV, SUV, City Car") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = colors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = deskripsi,
+                    onValueChange = { deskripsi = it },
+                    label = { Text("Deskripsi (Opsional)") },
+                    minLines = 2,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = colors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = denda,
+                    onValueChange = { denda = it.filter { c -> c.isDigit() } },
+                    label = { Text("Denda Keterlambatan / Hari (Rp)") },
+                    placeholder = { Text("Contoh: 50000") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = colors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(nama, deskripsi, denda) },
+                enabled = !isSubmitting,
+                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Text("Simpan", fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Batal", color = InkSecondary) }
+        }
+    )
+}
