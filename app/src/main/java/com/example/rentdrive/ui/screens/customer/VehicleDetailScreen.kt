@@ -304,3 +304,153 @@ fun VehicleDetailScreen(
                                     )
                                 }
                             }
+
+                            if (!isAdmin && !isVerified) {
+                                Surface(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable(onClick = onNavigateToVerification),
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = StatusWarningBg
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(14.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.VerifiedUser,
+                                            contentDescription = null,
+                                            tint = StatusWarningFg,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = "Verifikasi KTP & SIM Diperlukan",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                color = StatusWarningFg
+                                            )
+                                            Text(
+                                                text = "Status akun Anda saat ini: $verificationStatus. Lengkapi verifikasi di menu Profil sebelum menyewa.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = InkSecondary
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            SummaryBox {
+                                Text(
+                                    text = "Ketentuan Tarif & Denda",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkPrimary
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                InfoRow(
+                                    "Tarif Sewa Harian",
+                                    Formatters.formatRupiah(vehicle.tarifHarian),
+                                    emphasize = true
+                                )
+                                HorizontalDivider(
+                                    color = BrandSoftBg,
+                                    modifier = Modifier.padding(vertical = 4.dp)
+                                )
+                                InfoRow(
+                                    "Denda Keterlambatan / Hari",
+                                    Formatters.formatRupiah(vehicle.dendaPerHari)
+                                )
+                            }
+
+                            if (isAdmin) {
+                                Spacer(modifier = Modifier.navigationBarsPadding())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showVerificationDialog) {
+        AlertDialog(
+            onDismissRequest = { showVerificationDialog = false },
+            containerColor = SurfaceWhite,
+            shape = RoundedCornerShape(22.dp),
+            title = {
+                Text(
+                    text = "Akun Belum Terverifikasi",
+                    fontWeight = FontWeight.Bold,
+                    color = InkPrimary
+                )
+            },
+            text = {
+                Text(
+                    text = if (verificationStatus == AppConstants.VerificationStatus.MENUNGGU) {
+                        "Dokumen KTP & SIM Anda sedang ditinjau oleh admin. Pengajuan sewa dapat dilakukan segera setelah verifikasi disetujui."
+                    } else {
+                        "Untuk keamanan transaksi, silakan unggah data alamat, KTP, dan SIM Anda terlebih dahulu melalui menu Profil."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showVerificationDialog = false
+                        onNavigateToVerification()
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary)
+                ) {
+                    Text("Buka Profil", fontWeight = FontWeight.SemiBold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showVerificationDialog = false }) {
+                    Text("Nanti", color = InkSecondary)
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun InlineSpecColumn(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = BrandPrimary,
+            modifier = Modifier.size(19.dp)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
+            color = InkPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = InkSecondary,
+            maxLines = 1
+        )
+    }
+}
