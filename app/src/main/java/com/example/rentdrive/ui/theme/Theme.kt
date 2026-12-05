@@ -1,54 +1,64 @@
 package com.example.rentdrive.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
 private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+    primary = DarkBrandPrimary,
+    onPrimary = Color.White,
+    primaryContainer = BrandPrimaryDark,
+    onPrimaryContainer = BrandSoftBg,
+    secondary = AccentLime,
+    onSecondary = AccentLimeInk,
+    secondaryContainer = DarkSurfaceVariant,
+    onSecondaryContainer = Color(0xFFE5E7EB),
+    tertiary = AccentTealBright,
+    onTertiary = Color(0xFF110E26),
+    background = DarkBackground,
+    onBackground = Color(0xFFF9FAFB),
+    surface = DarkSurface,
+    onSurface = Color(0xFFF9FAFB),
+    surfaceVariant = DarkSurfaceVariant,
+    onSurfaceVariant = Color(0xFF9CA3AF),
+    outline = Color(0xFF3B3466),
+    outlineVariant = Color(0xFF26204D),
+    error = Color(0xFFF87171)
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
+    primary = BrandPrimary,
+    onPrimary = BrandOnPrimary,
+    primaryContainer = BrandSoftBg,
+    onPrimaryContainer = BrandOnSoft,
+    secondary = BrandDeepIndigo,
     onSecondary = Color.White,
+    secondaryContainer = SurfaceMuted,
+    onSecondaryContainer = InkPrimary,
+    tertiary = BrandPrimaryDark,
     onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+    tertiaryContainer = BrandTintBg,
+    onTertiaryContainer = BrandOnSoft,
+    background = CanvasBg,
+    onBackground = InkPrimary,
+    surface = SurfaceWhite,
+    onSurface = InkPrimary,
+    surfaceVariant = SurfaceMuted,
+    onSurfaceVariant = InkSecondary,
+    outline = Color(0xFFD1D5DB),
+    outlineVariant = BorderSubtle,
+    error = AccentCoral
 )
 
 @Composable
 fun RentDriveTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
+    val colorScheme = if (darkTheme && isSystemInDarkTheme()) DarkColorScheme else LightColorScheme
 
     MaterialTheme(
         colorScheme = colorScheme,
