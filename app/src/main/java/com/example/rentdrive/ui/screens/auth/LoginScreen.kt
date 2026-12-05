@@ -127,3 +127,131 @@ fun LoginScreen(
             authViewModel.clearMessages()
         }
     }
+
+    Scaffold(
+        containerColor = BrandPrimaryDark,
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { _ ->
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BrandPrimaryDark)
+        ) {
+            val screenHeight = maxHeight
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(310.dp)
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.car_city),
+                    contentDescription = "Armada RentDrive",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to BrandPrimaryDark.copy(alpha = 0.65f),
+                                0.36f to Color.Transparent,
+                                0.78f to Color.Transparent,
+                                1f to BrandPrimaryDark.copy(alpha = 0.72f)
+                            )
+                        )
+                )
+
+                RentDriveWordmark(
+                    darkSurface = true,
+                    fontSize = 24.sp,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .statusBarsPadding()
+                        .padding(horizontal = 24.dp, vertical = 18.dp)
+                )
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+            ) {
+                Spacer(modifier = Modifier.height(250.dp))
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = (screenHeight - 250.dp).coerceAtLeast(460.dp)),
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    color = SurfaceWhite,
+                    shadowElevation = 12.dp
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .padding(horizontal = dimensionResource(R.dimen.padding_xl), vertical = 28.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.login_title),
+                            fontSize = 24.sp,
+                            letterSpacing = (-0.5).sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = InkPrimary
+                        )
+                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_xs)))
+                        Text(
+                            text = stringResource(R.string.login_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = InkSecondary
+                        )
+
+                        Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_xl)))
+
+                        val fieldColors = OutlinedTextFieldDefaults.colors(
+                            focusedContainerColor = SurfaceWhite,
+                            unfocusedContainerColor = CanvasBg,
+                            focusedBorderColor = BrandPrimary,
+                            unfocusedBorderColor = BorderSubtle,
+                            cursorColor = BrandPrimary,
+                            focusedLeadingIconColor = BrandPrimary,
+                            unfocusedLeadingIconColor = InkSecondary
+                        )
+
+                        Text(
+                            text = stringResource(R.string.field_email),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = InkPrimary
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        OutlinedTextField(
+                            value = email,
+                            onValueChange = { email = it; emailError = null },
+                            placeholder = {
+                                Text(
+                                    stringResource(R.string.field_email_hint),
+                                    color = InkTertiary,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.Email,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            },
+                            isError = emailError != null,
+                            supportingText = emailError?.let { { Text(it) } },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                            singleLine = true,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = fieldColors,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
