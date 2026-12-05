@@ -339,3 +339,159 @@ fun BookingFormScreen(
                                 }
                             }
                         }
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            DateSelectorBox(
+                                label = "Mulai Sewa",
+                                displayDate = Formatters.formatDisplayDate(tanggalMulai),
+                                onClick = {
+                                    showDatePicker(tanggalMulai) {
+                                        tanggalMulai = it
+                                        dateError = null
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = BrandPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            DateSelectorBox(
+                                label = "Selesai Sewa",
+                                displayDate = Formatters.formatDisplayDate(tanggalSelesai),
+                                onClick = {
+                                    showDatePicker(tanggalSelesai) {
+                                        tanggalSelesai = it
+                                        dateError = null
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+
+                        if (dateError != null) {
+                            Text(
+                                text = dateError.orEmpty(),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Pilih Paket Durasi Cepat",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary
+                        )
+                        quickDurationOptions.forEach { days ->
+                            val startParsed = Formatters.parseIsoDate(tanggalMulai) ?: LocalDate.now()
+                            val optionTotal = days * vehicle.tarifHarian
+                            SelectableOptionCard(
+                                title = "Paket $days Hari",
+                                subtitle = "${Formatters.formatRupiah(vehicle.tarifHarian)} × $days hari",
+                                trailingValue = Formatters.formatRupiah(optionTotal),
+                                selected = durationDays == days,
+                                onClick = {
+                                    tanggalSelesai = startParsed.plusDays(days.toLong())
+                                        .format(DateTimeFormatter.ISO_LOCAL_DATE)
+                                    dateError = null
+                                }
+                            )
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(
+                            text = "Catatan Tambahan (Opsional)",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary
+                        )
+                        OutlinedTextField(
+                            value = catatan,
+                            onValueChange = { catatan = it },
+                            placeholder = { Text("Contoh: Pengambilan unit jam 09.00 WIB") },
+                            minLines = 2,
+                            shape = RoundedCornerShape(14.dp),
+                            colors = rentDriveInputColors(),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    SummaryBox {
+                        Text(
+                            text = "Ringkasan Biaya",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = InkPrimary
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        InfoRow("Durasi Sewa", "$durationDays hari")
+                        InfoRow("Tarif Harian", Formatters.formatRupiah(vehicle.tarifHarian))
+                        InfoRow("Denda Keterlambatan / Hari", Formatters.formatRupiah(vehicle.dendaPerHari))
+                        HorizontalDivider(
+                            color = BrandSoftBg,
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        )
+                        InfoRow(
+                            "Estimasi Total Biaya",
+                            Formatters.formatRupiah(estimatedTotal),
+                            emphasize = true
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DateSelectorBox(
+    label: String,
+    displayDate: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        color = SurfaceWhite,
+        border = BorderStroke(1.dp, BorderSubtle)
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CalendarToday,
+                    contentDescription = null,
+                    tint = BrandPrimary,
+                    modifier = Modifier.size(14.dp)
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = InkSecondary
+                )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = displayDate,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = InkPrimary
+            )
+        }
+    }
+}
