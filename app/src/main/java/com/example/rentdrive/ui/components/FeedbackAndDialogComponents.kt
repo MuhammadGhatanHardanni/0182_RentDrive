@@ -138,3 +138,140 @@ fun SummaryBox(
         )
     }
 }
+
+@Composable
+fun InfoRow(label: String, value: String, emphasize: Boolean = false) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = InkSecondary,
+            modifier = Modifier.weight(0.46f)
+        )
+        Text(
+            text = value,
+            style = if (emphasize) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyMedium,
+            fontWeight = if (emphasize) FontWeight.ExtraBold else FontWeight.SemiBold,
+            color = if (emphasize) BrandPrimary else InkPrimary,
+            textAlign = TextAlign.End,
+            modifier = Modifier.weight(0.54f)
+        )
+    }
+}
+
+@Composable
+fun ConfirmActionDialog(
+    title: String,
+    message: String,
+    confirmText: String = stringResource(R.string.action_confirm),
+    dismissText: String = stringResource(R.string.action_cancel),
+    isDestructive: Boolean = true,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(dimensionResource(R.dimen.radius_dialog)),
+        title = { Text(title, fontWeight = FontWeight.Bold, color = InkPrimary) },
+        text = { Text(message, style = MaterialTheme.typography.bodyMedium, color = InkSecondary) },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                shape = RoundedCornerShape(dimensionResource(R.dimen.padding_card)),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = if (isDestructive) MaterialTheme.colorScheme.error else BrandPrimary
+                )
+            ) {
+                Text(confirmText, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(dismissText, color = InkSecondary, fontWeight = FontWeight.Medium)
+            }
+        }
+    )
+}
+
+@Composable
+fun LoadingView(message: String = stringResource(R.string.state_loading)) {
+    Box(
+        modifier = Modifier.fillMaxSize().padding(dimensionResource(R.dimen.padding_xl)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            CircularProgressIndicator(color = BrandPrimary, strokeWidth = 3.dp)
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
+        }
+    }
+}
+
+@Composable
+fun EmptyStateView(
+    title: String,
+    subtitle: String,
+    icon: ImageVector = Icons.Default.Inbox,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    Box(
+        modifier = Modifier.fillMaxSize().padding(dimensionResource(R.dimen.padding_extra_large)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Surface(shape = CircleShape, color = BrandSoftBg, modifier = Modifier.size(72.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(32.dp), tint = BrandPrimary)
+                }
+            }
+            Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_medium)))
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = InkPrimary, textAlign = TextAlign.Center)
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = InkSecondary, textAlign = TextAlign.Center)
+            if (actionLabel != null && onAction != null) {
+                Spacer(modifier = Modifier.height(18.dp))
+                Button(
+                    onClick = onAction,
+                    shape = RoundedCornerShape(dimensionResource(R.dimen.radius_input)),
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary)
+                ) {
+                    Text(actionLabel, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ErrorStateView(message: String, onRetry: () -> Unit) {
+    Box(
+        modifier = Modifier.fillMaxSize().padding(dimensionResource(R.dimen.padding_extra_large)),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Surface(shape = CircleShape, color = StatusDangerBg, modifier = Modifier.size(70.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Default.ErrorOutline, contentDescription = null, modifier = Modifier.size(32.dp), tint = StatusDangerFg)
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+            Text(stringResource(R.string.state_error_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = InkPrimary)
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(message, style = MaterialTheme.typography.bodyMedium, color = InkSecondary, textAlign = TextAlign.Center)
+            Spacer(modifier = Modifier.height(18.dp))
+            Button(
+                onClick = onRetry,
+                shape = RoundedCornerShape(dimensionResource(R.dimen.radius_input)),
+                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary)
+            ) {
+                Text(stringResource(R.string.action_retry), fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
