@@ -153,3 +153,159 @@ fun LocalDocumentListContent(
         pendingExportDoc?.let { if (uri != null) viewModel.exportDocument(it.fileName, uri) }
         pendingExportDoc = null
     }
+
+    LaunchedEffect(Unit) { viewModel.loadDocuments() }
+    LaunchedEffect(uiState.errorMessage, uiState.successMessage) {
+        uiState.errorMessage?.let { snackbarHostState.showSnackbar(it); viewModel.clearMessages() }
+        uiState.successMessage?.let { snackbarHostState.showSnackbar(it); viewModel.clearMessages() }
+    }
+
+    PullToRefreshBox(
+        isRefreshing = uiState.isLoading && uiState.documents.isNotEmpty(),
+        onRefresh = { viewModel.loadDocuments() },
+        modifier = modifier
+    ) {
+        when {
+            uiState.isLoading && uiState.documents.isEmpty() -> LoadingView()
+            uiState.documents.isEmpty() -> EmptyStateView(
+                title = stringResource(R.string.archive_empty_title),
+                subtitle = stringResource(R.string.archive_empty_subtitle),
+                icon = Icons.Default.PictureAsPdf
+            )
+            else -> {
+                val formatter = remember { SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.forLanguageTag("id-ID")) }
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = dimensionResource(R.dimen.padding_medium)),
+                    contentPadding = PaddingValues(top = 14.dp, bottom = dimensionResource(R.dimen.padding_xl)),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    item {
+                        Text(
+                            text = "${uiState.documents.size} dokumen tersimpan · Dapat dibuka tanpa internet",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = InkSecondary
+                        )
+                    }
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(dimensionResource(R.dimen.radius_card)),
+                            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                            border = BorderStroke(1.dp, BorderSubtle),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                uiState.documents.forEachIndexed { index, doc ->
+                                    LocalDocumentRow(
+                                        doc = doc,
+                                        formattedDate = formatter.format(Date(doc.lastModifiedMillis)),
+                                        onOpen = { viewModel.openDocument(doc.fileName) },
+                                        onExport = {
+                                            pendingExportDoc = doc
+                                            if (doc.isPdf) exportPdfLauncher.launch(doc.fileName)
+                                            else exportTxtLauncher.launch(doc.fileName)
+                                        },
+                                        onOpenExternal = {
+                                            viewModel.createExternalViewIntent(doc.fileName)
+                                                .onSuccess { intent ->
+                                                    runCatching { context.startActivity(Intent.createChooser(intent, "Buka berkas")) }
+                                                        .onFailure { scope.launch { snackbarHostState.showSnackbar("Tidak ada aplikasi penampil dokumen.") } }
+                                                }
+                                                .onFailure { err ->
+                                                    scope.launch { snackbarHostState.showSnackbar(err.localizedMessage ?: "Gagal membuka berkas.") }
+                                                }
+                                        },
+                                        onDelete = { pendingDeleteDoc = doc }
+                                    )
+                                    if (index < uiState.documents.lastIndex) {
+                                        HorizontalDivider(color = BorderSubtle, modifier = Modifier.padding(horizontal = 14.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    val selectedFile = uiState.selectedFileName
+    val preview = uiState.selectedPreview
+    if (selectedFile != null && preview != null) {
+        DocumentPreviewDialog(selectedFile, preview, viewModel::closeDocumentPreview)
+    }
+
+    pendingDeleteDoc?.let { doc ->
+        ConfirmActionDialog(
+            title = "Hapus Dokumen",
+            message = "Apakah Anda yakin ingin menghapus '${doc.fileName}' dari penyimpanan perangkat?",
+            confirmText = stringResource(R.string.action_delete),
+            onConfirm = { viewModel.deleteDocument(doc.fileName); pendingDeleteDoc = null },
+            onDismiss = { pendingDeleteDoc = null }
+        )
+    }
+}
+
+@Composable
+private fun LocalDocumentRow(
+    doc: LocalDocumentItem,
+    formattedDate: String,
+    onOpen: () -> Unit,
+    onExport: () -> Unit,
+    onOpenExternal: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpen)
+            .padding(horizontal = 14.dp, vertical = dimensionResource(R.dimen.padding_card))
+    ) {
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (doc.isPdf) StatusDangerBg else BrandTintBg,
+                modifier = Modifier.size(42.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = if (doc.isPdf) Icons.Default.PictureAsPdf else Icons.Default.Description,
+                        contentDescription = null,
+                        tint = if (doc.isPdf) StatusDangerFg else BrandPrimary,
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(dimensionResource(R.dimen.padding_card)))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(doc.fileName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = InkPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text("${doc.documentType} · $formattedDate · ${formatFileSize(doc.sizeBytes)}", style = MaterialTheme.typography.bodySmall, color = InkSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Ketuk untuk pratinjau", style = MaterialTheme.typography.labelSmall, color = BrandPrimary, fontWeight = FontWeight.SemiBold)
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                IconButton(onClick = onExport, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Default.Download, "Simpan", tint = BrandPrimary, modifier = Modifier.size(19.dp))
+                }
+                IconButton(onClick = onOpenExternal, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.AutoMirrored.Filled.OpenInNew, "Buka eksternal", tint = InkPrimary, modifier = Modifier.size(19.dp))
+                }
+                IconButton(onClick = onDelete, modifier = Modifier.size(34.dp)) {
+                    Icon(Icons.Default.Delete, stringResource(R.string.action_delete), tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(19.dp))
+                }
+            }
+        }
+    }
+}
+
+private fun formatFileSize(bytes: Long): String = when {
+    bytes < 1024 -> "$bytes B"
+    bytes < 1024 * 1024 -> "${bytes / 1024} KB"
+    else -> String.format(Locale.US, "%.1f MB", bytes / (1024f * 1024f))
+}
