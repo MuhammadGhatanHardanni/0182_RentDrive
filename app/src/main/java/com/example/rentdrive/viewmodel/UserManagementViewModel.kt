@@ -119,3 +119,120 @@ class UserManagementViewModel(
             }
         }
     }
+
+    fun createUser(
+        namaLengkap: String,
+        email: String,
+        noTelepon: String,
+        password: String,
+        role: String,
+        onSuccess: () -> Unit
+    ) {
+        val err = Validators.validateRequired(namaLengkap, "Nama lengkap")
+            ?: Validators.validateEmail(email)
+            ?: Validators.validatePhone(noTelepon)
+            ?: Validators.validatePassword(password, required = true)
+        if (err != null) {
+            _uiState.update { it.copy(errorMessage = err) }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            val req = CreateUserRequest(
+                namaLengkap = namaLengkap.trim(),
+                email = email.trim(),
+                noTelepon = noTelepon.trim(),
+                password = password,
+                role = role
+            )
+            when (val result = userRepository.createUser(req)) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            successMessage = result.message.ifBlank { "Akun pengguna berhasil ditambahkan." }
+                        )
+                    }
+                    onSuccess()
+                    loadUsers()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = result.message) }
+                }
+            }
+        }
+    }
+
+    fun updateUser(
+        id: Int,
+        namaLengkap: String,
+        noTelepon: String,
+        role: String,
+        password: String,
+        statusVerifikasi: String? = null,
+        onSuccess: () -> Unit
+    ) {
+        val err = Validators.validateRequired(namaLengkap, "Nama lengkap")
+            ?: Validators.validatePhone(noTelepon)
+            ?: Validators.validatePassword(password, required = false)
+        if (err != null) {
+            _uiState.update { it.copy(errorMessage = err) }
+            return
+        }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            val req = UpdateUserRequest(
+                namaLengkap = namaLengkap.trim(),
+                noTelepon = noTelepon.trim(),
+                role = role,
+                statusVerifikasi = statusVerifikasi,
+                password = password.takeIf { it.isNotBlank() }
+            )
+            when (val result = userRepository.updateUser(id, req)) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            successMessage = result.message.ifBlank { "Data pengguna berhasil diperbarui." }
+                        )
+                    }
+                    onSuccess()
+                    loadUsers()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = result.message) }
+                }
+            }
+        }
+    }
+
+    fun deleteUser(user: UserDto) {
+        if (user.id == currentUserId) {
+            _uiState.update { it.copy(errorMessage = "Tidak dapat menghapus akun Anda sendiri.") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            when (val result = userRepository.deleteUser(user.id)) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            successMessage = result.data.ifBlank { "Akun pengguna berhasil dihapus." }
+                        )
+                    }
+                    loadUsers()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = result.message) }
+                }
+            }
+        }
+    }
+
+    fun clearMessages() {
+        _uiState.update { it.copy(errorMessage = null, successMessage = null) }
+    }
+}
