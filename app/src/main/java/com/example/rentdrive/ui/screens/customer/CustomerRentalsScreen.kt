@@ -165,3 +165,146 @@ fun CustomerRentalsScreen(
                         placeholder = stringResource(R.string.history_search_hint)
                     )
                     Spacer(modifier = Modifier.height(10.dp))
+
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(statusList) { status ->
+                            RentDrivePillTab(
+                                label = status,
+                                selected = uiState.selectedStatus == status,
+                                onClick = { rentalViewModel.onStatusFilterChange(status) }
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    when {
+                        uiState.isLoading && uiState.allRentals.isEmpty() -> LoadingView("Memuat riwayat penyewaan...")
+                        uiState.errorMessage != null && uiState.allRentals.isEmpty() -> ErrorStateView(
+                            message = uiState.errorMessage.orEmpty(),
+                            onRetry = { rentalViewModel.loadRentals() }
+                        )
+                        uiState.filteredRentals.isEmpty() -> EmptyStateView(
+                            title = stringResource(R.string.history_empty_title),
+                            subtitle = stringResource(R.string.history_empty_subtitle),
+                            icon = Icons.AutoMirrored.Filled.ReceiptLong
+                        )
+                        else -> {
+                            LazyColumn(
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                                contentPadding = PaddingValues(bottom = 24.dp)
+                            ) {
+                                items(uiState.filteredRentals, key = { it.id }) { rental ->
+                                    val displayTotal = rental.totalAkhir
+                                    Card(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onRentalClick(rental.id) },
+                                        shape = RoundedCornerShape(18.dp),
+                                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                                        border = BorderStroke(1.dp, BorderSubtle),
+                                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(IntrinsicSize.Min)
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .width(4.dp)
+                                                    .fillMaxHeight()
+                                                    .background(statusAccentColor(rental.statusSewa))
+                                            )
+                                            Column(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .padding(14.dp)
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Text(
+                                                        text = rental.kodeTransaksi,
+                                                        style = MaterialTheme.typography.labelLarge,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = BrandPrimary
+                                                    )
+                                                    StatusBadge(rental.statusSewa)
+                                                }
+                                                Spacer(modifier = Modifier.height(6.dp))
+                                                Text(
+                                                    text = "${rental.vehicleDisplayName} (${rental.nomorPolisi ?: "-"})",
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = InkPrimary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Spacer(modifier = Modifier.height(4.dp))
+                                                Row(
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                ) {
+                                                    Icon(
+                                                        Icons.Default.CalendarToday,
+                                                        contentDescription = null,
+                                                        tint = InkSecondary,
+                                                        modifier = Modifier.size(13.dp)
+                                                    )
+                                                    Text(
+                                                        text = "${Formatters.formatDisplayDate(rental.tanggalMulai)} – ${Formatters.formatDisplayDate(rental.tanggalSelesai)}",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = InkSecondary
+                                                    )
+                                                }
+                                                HorizontalDivider(
+                                                    color = BorderSubtle,
+                                                    modifier = Modifier.padding(vertical = 10.dp)
+                                                )
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Column {
+                                                        Text(
+                                                            text = if (rental.totalAkhir > rental.totalBiaya) "Total Akhir" else "Total Biaya",
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = InkSecondary
+                                                        )
+                                                        Text(
+                                                            text = Formatters.formatRupiah(displayTotal),
+                                                            style = MaterialTheme.typography.titleSmall,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            color = InkPrimary
+                                                        )
+                                                    }
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                        Text(
+                                                            text = "Rincian",
+                                                            style = MaterialTheme.typography.labelMedium,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            color = BrandPrimary
+                                                        )
+                                                        Icon(
+                                                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                            contentDescription = null,
+                                                            tint = BrandPrimary,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
