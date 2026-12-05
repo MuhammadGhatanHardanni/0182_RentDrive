@@ -267,3 +267,137 @@ fun CarShowcaseCard(
                     }
                     Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = InkTertiary)
                 }
+
+                HorizontalDivider(color = BorderSubtle)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text("Tarif sewa", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                text = Formatters.formatRupiah(vehicle.tarifHarian),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = BrandPrimary
+                            )
+                            Text(
+                                text = " ${stringResource(R.string.label_per_day)}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = InkSecondary,
+                                modifier = Modifier.padding(bottom = 2.dp)
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = RoundedCornerShape(dimensionResource(R.dimen.radius_input)),
+                        color = if (isAvailable) BrandPrimary else SurfaceMuted
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = if (isAvailable) "Sewa" else "Detail",
+                                color = if (isAvailable) Color.White else InkPrimary,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = null,
+                                tint = if (isAvailable) Color.White else InkPrimary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun VehicleCard(
+    vehicle: VehicleDto,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailingActions: (@Composable () -> Unit)? = null
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(dimensionResource(R.dimen.radius_card)),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        border = BorderStroke(1.dp, BorderSubtle),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(modifier = Modifier.padding(dimensionResource(R.dimen.padding_card))) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                VehiclePhoto(
+                    photoUrl = vehicle.fotoKendaraan,
+                    contentDescription = vehicle.displayName,
+                    categoryName = vehicle.namaKategori,
+                    modelName = vehicle.displayName,
+                    cornerRadius = 12,
+                    modifier = Modifier.width(100.dp).height(76.dp)
+                )
+                Spacer(modifier = Modifier.width(dimensionResource(R.dimen.padding_card)))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = vehicle.namaKategori ?: "Mobil",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = BrandPrimary
+                        )
+                        StatusBadge(vehicle.status)
+                    }
+                    Spacer(modifier = Modifier.height(dimensionResource(R.dimen.padding_xs)))
+                    Text(
+                        text = "${vehicle.displayName} ${vehicle.tahun}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = InkPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = "${vehicle.transmisi} · ${vehicle.kapasitasPenumpang} Kursi · ${vehicle.nomorPolisi}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = "${Formatters.formatRupiah(vehicle.tarifHarian)} ${stringResource(R.string.label_per_day)}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = BrandPrimary
+                    )
+                }
+            }
+            if (trailingActions != null) {
+                HorizontalDivider(color = BorderSubtle, modifier = Modifier.padding(top = 10.dp, bottom = 4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    trailingActions()
+                }
+            }
+        }
+    }
+}
