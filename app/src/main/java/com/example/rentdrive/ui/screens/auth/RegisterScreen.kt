@@ -142,3 +142,136 @@ fun RegisterScreen(
                 }
                 RentDriveWordmark(fontSize = 19.sp)
             }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = stringResource(R.string.register_title),
+                        fontSize = 24.sp,
+                        letterSpacing = (-0.5).sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = InkPrimary
+                    )
+                    Text(
+                        text = stringResource(R.string.register_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkSecondary
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                val fieldColors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = SurfaceWhite,
+                    unfocusedContainerColor = SurfaceWhite,
+                    focusedBorderColor = BrandPrimary,
+                    unfocusedBorderColor = BorderSubtle,
+                    cursorColor = BrandPrimary,
+                    focusedLeadingIconColor = BrandPrimary,
+                    unfocusedLeadingIconColor = InkSecondary
+                )
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Nama Lengkap", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+                    OutlinedTextField(
+                        value = namaLengkap,
+                        onValueChange = { namaLengkap = it; nameErr = null },
+                        placeholder = { Text("Masukkan nama lengkap", color = InkTertiary) },
+                        leadingIcon = { Icon(Icons.Default.Person, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                        isError = nameErr != null,
+                        supportingText = nameErr?.let { { Text(it) } },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Alamat Email", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it; emailErr = null },
+                        placeholder = { Text("contoh@email.com", color = InkTertiary) },
+                        leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                        isError = emailErr != null,
+                        supportingText = emailErr?.let { { Text(it) } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Nomor Telepon", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+                    OutlinedTextField(
+                        value = noTelepon,
+                        onValueChange = { noTelepon = it; phoneErr = null },
+                        placeholder = { Text("08xxxxxxxxxx", color = InkTertiary) },
+                        leadingIcon = { Icon(Icons.Default.Phone, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                        isError = phoneErr != null,
+                        supportingText = phoneErr?.let { { Text(it) } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Kata Sandi", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it; passErr = null },
+                        placeholder = { Text("Minimal 6 karakter", color = InkTertiary) },
+                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                        trailingIcon = {
+                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                Icon(
+                                    if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = "Tampilkan sandi",
+                                    tint = InkSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        },
+                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        isError = passErr != null,
+                        supportingText = passErr?.let { { Text(it) } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                RentDrivePrimaryButton(
+                    text = stringResource(R.string.register_button),
+                    isLoading = uiState.isLoading,
+                    showArrow = false,
+                    onClick = {
+                        nameErr = Validators.validateRequired(namaLengkap, "Nama lengkap")
+                        emailErr = Validators.validateEmail(email)
+                        phoneErr = Validators.validatePhone(noTelepon)
+                        passErr = Validators.validatePassword(password, required = true)
+                        if (nameErr == null && emailErr == null && phoneErr == null && passErr == null) {
+                            authViewModel.register(namaLengkap, email, noTelepon, password)
+                        }
+                    }
+                )
+                Spacer(modifier = Modifier.height(20.dp))
+            }
+        }
+    }
+}
