@@ -81,3 +81,94 @@ class AuthRepository(
         }
         return result
     }
+
+    suspend fun submitVerification(
+        context: Context,
+        alamat: String,
+        noKtp: String,
+        noSim: String,
+        ktpUri: Uri?,
+        simUri: Uri?
+    ): Resource<UserDto> {
+        val ktpPartResult = if (ktpUri != null) {
+            buildImagePart(context, ktpUri, "foto_ktp")
+        } else {
+            Result.success(null)
+        }
+        if (ktpPartResult.isFailure) {
+            return Resource.Error(ktpPartResult.exceptionOrNull()?.message ?: "Berkas foto KTP tidak valid.")
+        }
+
+        val simPartResult = if (simUri != null) {
+            buildImagePart(context, simUri, "foto_sim")
+        } else {
+            Result.success(null)
+        }
+        if (simPartResult.isFailure) {
+            return Resource.Error(simPartResult.exceptionOrNull()?.message ?: "Berkas foto SIM tidak valid.")
+        }
+
+        val textMedia = "text/plain".toMediaType()
+        val result = safeApiCall {
+            api.submitVerification(
+                alamat = alamat.trim().toRequestBody(textMedia),
+                noKtp = noKtp.trim().toRequestBody(textMedia),
+                noSim = noSim.trim().toRequestBody(textMedia),
+                fotoKtp = ktpPartResult.getOrNull(),
+                fotoSim = simPartResult.getOrNull()
+            )
+        }
+        if (result is Resource.Success) {
+            sessionManager.updateUserProfile(result.data)
+        }
+        return result
+    }
+
+    private suspend fun buildImagePart(
+        context: Context,
+        uri: Uri,
+        fieldName: String
+    ): Result<MultipartBody.Part> = withContext(Dispatchers.IO) {
+        runCatching {
+            val resolver = context.contentResolver
+            val mimeType = resolver.getType(uri)?.lowercase() ?: "image/jpeg"
+            if (mimeType !in setOf("image/jpeg", "image/jpg", "image/png")) {
+                throw IllegalArgumentException("Format foto identitas harus JPG atau PNG.")
+            }
+
+            val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: throw IllegalStateException("Tidak dapat membaca berkas gambar dari perangkat.")
+            if (bytes.isEmpty()) {
+                throw IllegalArgumentException("Berkas gambar kosong atau rusak.")
+            }
+            if (bytes.size > MAX_IMAGE_BYTES) {
+                throw IllegalArgumentException("Ukuran berkas foto identitas maksimal 2 MB.")
+            }
+
+            val ext = if (mimeType == "image/png") "png" else "jpg"
+            val fileName = resolveFileName(context, uri) ?: "${fieldName}.$ext"
+            val body = bytes.toRequestBody(mimeType.toMediaTypeOrNull())
+            MultipartBody.Part.createFormData(fieldName, fileName, body)
+        }
+    }
+
+    private fun resolveFileName(context: Context, uri: Uri): String? {
+        return runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull()
+    }
+
+    suspend fun logout() {
+        val refreshToken = sessionManager.getRefreshToken()
+        if (refreshToken.isNotBlank()) {
+            runCatching { api.logout(RefreshTokenRequest(refreshToken)) }
+        }
+        sessionManager.clearSession()
+    }
+
+    companion object {
+        private const val MAX_IMAGE_BYTES = 2 * 1024 * 1024
+    }
+}
