@@ -82,3 +82,90 @@ interface RentDriveApiService {
         @Path("id") id: Int,
         @Body request: UpdateUserRequest
     ): Response<ApiResponse<UserDto>>
+
+    @PATCH("users/{id}/verify")
+    suspend fun verifyUser(
+        @Path("id") id: Int,
+        @Body request: VerifyUserRequest
+    ): Response<ApiResponse<UserDto>>
+
+    @DELETE("users/{id}")
+    suspend fun deleteUser(@Path("id") id: Int): Response<ApiResponse<Any>>
+
+    @GET("categories")
+    suspend fun getCategories(@Query("search") search: String? = null): Response<ApiResponse<List<CategoryDto>>>
+
+    @POST("categories")
+    suspend fun createCategory(@Body request: CategoryRequest): Response<ApiResponse<CategoryDto>>
+
+    @PUT("categories/{id}")
+    suspend fun updateCategory(
+        @Path("id") id: Int,
+        @Body request: CategoryRequest
+    ): Response<ApiResponse<CategoryDto>>
+
+    @DELETE("categories/{id}")
+    suspend fun deleteCategory(@Path("id") id: Int): Response<ApiResponse<Any>>
+
+    @GET("vehicles")
+    suspend fun getVehicles(
+        @Query("search") search: String? = null,
+        @Query("category_id") categoryId: Int? = null,
+        @Query("status") status: String? = null
+    ): Response<ApiResponse<List<VehicleDto>>>
+
+    @GET("vehicles/{id}")
+    suspend fun getVehicleById(@Path("id") id: Int): Response<ApiResponse<VehicleDto>>
+
+    @POST("vehicles")
+    suspend fun createVehicle(@Body request: VehicleRequest): Response<ApiResponse<VehicleDto>>
+
+    @PUT("vehicles/{id}")
+    suspend fun updateVehicle(
+        @Path("id") id: Int,
+        @Body request: VehicleRequest
+    ): Response<ApiResponse<VehicleDto>>
+
+    @DELETE("vehicles/{id}")
+    suspend fun deleteVehicle(@Path("id") id: Int): Response<ApiResponse<Any>>
+
+    @GET("rentals")
+    suspend fun getRentals(
+        @Query("search") search: String? = null,
+        @Query("status") status: String? = null
+    ): Response<ApiResponse<List<RentalDto>>>
+
+    @GET("rentals/{id}")
+    suspend fun getRentalById(@Path("id") id: Int): Response<ApiResponse<RentalDto>>
+
+    @POST("rentals")
+    suspend fun createRental(@Body request: CreateRentalRequest): Response<ApiResponse<RentalDto>>
+
+    @PATCH("rentals/{id}/status")
+    suspend fun updateRentalStatus(
+        @Path("id") id: Int,
+        @Body request: UpdateRentalStatusRequest
+    ): Response<ApiResponse<RentalDto>>
+
+    @PATCH("rentals/{id}/cancel")
+    suspend fun cancelRental(@Path("id") id: Int): Response<ApiResponse<RentalDto>>
+
+    @DELETE("rentals/{id}")
+    suspend fun deleteRental(@Path("id") id: Int): Response<ApiResponse<Any>>
+
+    // 6. Manajemen Pengembalian, Denda & Biaya Kerusakan (REQ-44 s.d. REQ-52)
+    @GET("returns")
+    suspend fun getReturns(@Query("search") search: String? = null): Response<ApiResponse<List<ReturnDto>>>
+
+    @POST("returns")
+    suspend fun createReturn(@Body request: CreateReturnRequest): Response<ApiResponse<ReturnDto>>
+
+    @PUT("returns/{id}")
+    suspend fun updateReturn(
+        @Path("id") id: Int,
+        @Body request: UpdateReturnRequest
+    ): Response<ApiResponse<ReturnDto>>
+
+    @DELETE("returns/{id}")
+    suspend fun deleteReturn(@Path("id") id: Int): Response<ApiResponse<Any>>
+}
