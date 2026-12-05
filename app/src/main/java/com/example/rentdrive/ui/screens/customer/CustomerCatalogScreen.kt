@@ -121,3 +121,154 @@ fun CustomerCatalogScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     RentDriveWordmark(fontSize = 23.sp)
+
+                    Surface(
+                        onClick = onOpenProfile,
+                        shape = CircleShape,
+                        color = BrandSoftBg,
+                        border = BorderStroke(1.dp, BorderSubtle),
+                        modifier = Modifier.size(40.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = initials,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = BrandPrimary
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 2. Search Bar
+            item {
+                RentDriveSearchBar(
+                    query = uiState.searchQuery,
+                    onQueryChange = vehicleViewModel::onSearchQueryChange,
+                    placeholder = stringResource(R.string.catalog_search_hint),
+                    modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.padding_medium))
+                )
+            }
+
+            // 3. Category Pills (Horizontal Scroll)
+            item {
+                LazyRow(
+                    contentPadding = PaddingValues(horizontal = dimensionResource(R.dimen.padding_medium)),
+                    horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small))
+                ) {
+                    item {
+                        CategoryFilterPill(
+                            label = stringResource(R.string.label_all),
+                            selected = uiState.selectedCategoryId == null,
+                            onClick = { vehicleViewModel.onCategoryFilterChange(null) }
+                        )
+                    }
+                    items(uiState.categories, key = { it.id }) { cat ->
+                        CategoryFilterPill(
+                            label = cat.namaKategori,
+                            selected = uiState.selectedCategoryId == cat.id,
+                            onClick = { vehicleViewModel.onCategoryFilterChange(cat.id) }
+                        )
+                    }
+                }
+            }
+
+            // 4. Contextual Status Strip (Verification reminder if not verified, OR active rental shortcut)
+            if (!isVerified) {
+                item {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(onClick = onOpenProfile),
+                        shape = RoundedCornerShape(14.dp),
+                        color = StatusWarningBg
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.VerifiedUser,
+                                contentDescription = null,
+                                tint = StatusWarningFg,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = if (verificationStatus == AppConstants.VerificationStatus.MENUNGGU) {
+                                        "Verifikasi KTP & SIM sedang ditinjau"
+                                    } else {
+                                        "Lengkapi verifikasi KTP & SIM"
+                                    },
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    color = StatusWarningFg
+                                )
+                                Text(
+                                    text = if (verificationStatus == AppConstants.VerificationStatus.MENUNGGU) {
+                                        "Anda dapat menyewa segera setelah akun disetujui admin."
+                                    } else {
+                                        "Diperlukan sebelum mengajukan penyewaan kendaraan."
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = InkSecondary
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = StatusWarningFg,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            } else if (activeRental != null) {
+                item {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .clickable(onClick = onOpenRentals),
+                        shape = RoundedCornerShape(14.dp),
+                        color = BrandSoftBg
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Pesanan Aktif · ${activeRental.statusSewa}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = BrandPrimary
+                                )
+                                Text(
+                                    text = activeRental.vehicleDisplayName,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = InkPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                contentDescription = null,
+                                tint = BrandPrimary
+                            )
+                        }
+                    }
+                }
+            }
