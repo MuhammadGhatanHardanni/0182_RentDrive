@@ -121,3 +121,115 @@ internal fun ProfileVerificationCard(
                 InfoRow("Alamat", profile?.alamat ?: "-")
                 InfoRow(stringResource(R.string.field_ktp), profile?.noKtp ?: "-")
                 InfoRow(stringResource(R.string.field_sim), profile?.noSim ?: "-")
+
+                val ktpUrl = profile?.ktpDocumentUrl(BuildConfig.BASE_URL)
+                val simUrl = profile?.simDocumentUrl(BuildConfig.BASE_URL)
+                if (ktpUrl != null || simUrl != null) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Foto KTP", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
+                            AuthenticatedDocumentImage(
+                                url = ktpUrl, accessToken = accessToken, contentDescription = "Foto KTP",
+                                modifier = Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(12.dp))
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("Foto SIM", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
+                            AuthenticatedDocumentImage(
+                                url = simUrl, accessToken = accessToken, contentDescription = "Foto SIM",
+                                modifier = Modifier.fillMaxWidth().height(92.dp).clip(RoundedCornerShape(12.dp))
+                            )
+                        }
+                    }
+                }
+            } else {
+                Text(
+                    text = if (verificationStatus == AppConstants.VerificationStatus.DITOLAK) {
+                        "Verifikasi sebelumnya ditolak. Perbaiki data dan unggah ulang foto KTP serta SIM yang jelas."
+                    } else {
+                        "Lengkapi alamat, nomor KTP, nomor SIM, serta foto dokumen (JPG/PNG maks. 2 MB) untuk menyewa kendaraan."
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (verificationStatus == AppConstants.VerificationStatus.DITOLAK) StatusDangerFg else InkSecondary
+                )
+
+                val colors = rentDriveInputColors()
+                val radius = dimensionResource(R.dimen.radius_input)
+                OutlinedTextField(
+                    value = verAlamat, onValueChange = { verAlamat = it; verError = null },
+                    label = { Text(stringResource(R.string.field_address)) }, minLines = 2,
+                    shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = verKtp, onValueChange = { verKtp = it.filter(Char::isDigit).take(16); verError = null },
+                    label = { Text(stringResource(R.string.field_ktp)) },
+                    placeholder = { Text(stringResource(R.string.field_ktp_hint), color = InkTertiary) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true,
+                    shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = verSim, onValueChange = { verSim = it; verError = null },
+                    label = { Text(stringResource(R.string.field_sim)) }, singleLine = true,
+                    shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                )
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DocumentPickerBox("Foto KTP", ktpUri, { ktpPicker.launch("image/*") }, Modifier.weight(1f))
+                    DocumentPickerBox("Foto SIM", simUri, { simPicker.launch("image/*") }, Modifier.weight(1f))
+                }
+
+                verError?.let {
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                }
+
+                RentDrivePrimaryButton(
+                    text = stringResource(R.string.profile_submit_verification),
+                    isLoading = isSubmitting,
+                    showArrow = false,
+                    onClick = {
+                        verError = Validators.validateRequired(verAlamat, "Alamat")
+                            ?: Validators.validateKtp(verKtp)
+                            ?: Validators.validateSim(verSim)
+                            ?: (if (ktpUri == null && profile?.fotoKtp.isNullOrBlank()) "Silakan pilih foto KTP terlebih dahulu." else null)
+                            ?: (if (simUri == null && profile?.fotoSim.isNullOrBlank()) "Silakan pilih foto SIM terlebih dahulu." else null)
+                        if (verError == null) {
+                            onSubmit(verAlamat, verKtp, verSim, ktpUri, simUri) {
+                                ktpUri = null
+                                simUri = null
+                            }
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DocumentPickerBox(label: String, selectedUri: Uri?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.height(96.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick),
+        shape = RoundedCornerShape(14.dp),
+        color = SurfaceMuted,
+        border = BorderStroke(1.dp, if (selectedUri != null) BrandPrimary else BorderSubtle)
+    ) {
+        if (selectedUri != null) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                AsyncImage(model = selectedUri, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                Surface(color = BrandPrimary.copy(alpha = 0.82f), shape = RoundedCornerShape(topStart = 8.dp), modifier = Modifier.align(Alignment.BottomEnd)) {
+                    Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize().padding(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Icon(Icons.Default.AddPhotoAlternate, contentDescription = label, tint = BrandPrimary, modifier = Modifier.size(24.dp))
+                Spacer(modifier = Modifier.height(6.dp))
+                Text("Unggah $label", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+            }
+        }
+    }
+}
