@@ -141,3 +141,129 @@ fun AuthenticatedDocumentImage(
         }
         .crossfade(true)
         .build()
+
+    SubcomposeAsyncImage(
+        model = request,
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Crop,
+        modifier = modifier.background(SurfaceMuted),
+        loading = {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp, color = BrandPrimary)
+            }
+        },
+        error = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(SurfaceMuted)
+                    .padding(dimensionResource(R.dimen.padding_small)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Gagal memuat gambar", style = MaterialTheme.typography.labelSmall, color = InkSecondary, textAlign = TextAlign.Center)
+            }
+        }
+    )
+}
+
+@Composable
+fun CarShowcaseCard(
+    vehicle: VehicleDto,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isAvailable = vehicle.status.equals(AppConstants.VehicleStatus.TERSEDIA, ignoreCase = true)
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(dimensionResource(R.dimen.radius_card)),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+        border = BorderStroke(1.dp, BorderSubtle),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(172.dp)
+                    .background(SurfaceMuted)
+            ) {
+                VehiclePhoto(
+                    photoUrl = vehicle.fotoKendaraan,
+                    contentDescription = vehicle.displayName,
+                    categoryName = vehicle.namaKategori,
+                    modelName = vehicle.displayName,
+                    cornerRadius = 0,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.2f),
+                                0.5f to Color.Transparent,
+                                1f to Color.Black.copy(alpha = 0.22f)
+                            )
+                        )
+                )
+                Box(modifier = Modifier.align(Alignment.TopStart).padding(dimensionResource(R.dimen.padding_card))) {
+                    StatusBadge(vehicle.status)
+                }
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = BrandPrimaryDark.copy(alpha = 0.85f),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(dimensionResource(R.dimen.padding_card))
+                ) {
+                    Text(
+                        text = vehicle.namaKategori ?: "Mobil",
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+                Surface(
+                    shape = RoundedCornerShape(dimensionResource(R.dimen.padding_small)),
+                    color = SurfaceWhite.copy(alpha = 0.94f),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(dimensionResource(R.dimen.padding_card))
+                ) {
+                    Text(
+                        text = vehicle.nomorPolisi,
+                        color = InkPrimary,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(dimensionResource(R.dimen.padding_medium)),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = vehicle.displayName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = InkPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(
+                            text = "${vehicle.transmisi} · ${vehicle.kapasitasPenumpang} Kursi · ${vehicle.tahun}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = InkSecondary
+                        )
+                    }
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = InkTertiary)
+                }
