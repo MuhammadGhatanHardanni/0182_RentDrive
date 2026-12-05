@@ -248,3 +248,143 @@ fun RentalDetailScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
+
+                        if (!isAdmin && Formatters.canCancelRental(rental.statusSewa, rental.tanggalMulai)) {
+                            OutlinedButton(
+                                onClick = { showCancelDialog = true },
+                                enabled = !uiState.isSubmitting,
+                                border = BorderStroke(1.dp, StatusDangerFg.copy(alpha = 0.4f)),
+                                colors = ButtonDefaults.outlinedButtonColors(
+                                    containerColor = StatusDangerBg,
+                                    contentColor = StatusDangerFg
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(dimensionResource(R.dimen.button_height)),
+                                shape = RoundedCornerShape(dimensionResource(R.dimen.radius_input))
+                            ) {
+                                Icon(Icons.Default.Cancel, contentDescription = null)
+                                Spacer(modifier = Modifier.size(dimensionResource(R.dimen.padding_small)))
+                                Text(stringResource(R.string.rental_cancel_button), fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(14.dp))
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCancelDialog) {
+        ConfirmActionDialog(
+            title = "Batalkan Pemesanan",
+            message = "Apakah Anda yakin ingin membatalkan pesanan ini? Aksi ini tidak dapat dibatalkan.",
+            confirmText = "Ya, Batalkan",
+            onConfirm = {
+                showCancelDialog = false
+                rentalViewModel.cancelRental(rentalId)
+            },
+            onDismiss = { showCancelDialog = false }
+        )
+    }
+}
+
+@Composable
+private fun RentalStatusTimeline(status: String) {
+    val isTerminated = status == AppConstants.RentalStatus.DITOLAK ||
+        status == AppConstants.RentalStatus.DIBATALKAN
+
+    if (isTerminated) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = StatusDangerBg,
+            border = BorderStroke(1.dp, StatusDangerFg.copy(alpha = 0.25f))
+        ) {
+            Row(
+                modifier = Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Icon(Icons.Default.Cancel, contentDescription = null, tint = StatusDangerFg)
+                Column {
+                    Text(
+                        text = "Transaksi $status",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = StatusDangerFg
+                    )
+                    Text(
+                        text = "Pesanan ini tidak lagi aktif pada jadwal armada.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = StatusDangerFg.copy(alpha = 0.85f)
+                    )
+                }
+            }
+        }
+        return
+    }
+
+    val steps = listOf("Menunggu", "Disetujui", "Berjalan", "Selesai")
+    val activeIdx = when (status) {
+        AppConstants.RentalStatus.MENUNGGU -> 0
+        AppConstants.RentalStatus.DISETUJUI -> 1
+        AppConstants.RentalStatus.BERJALAN -> 2
+        AppConstants.RentalStatus.SELESAI -> 3
+        else -> 0
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(18.dp),
+        color = SurfaceWhite,
+        border = BorderStroke(1.dp, BorderSubtle)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            steps.forEachIndexed { idx, label ->
+                val done = idx <= activeIdx
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(if (done) BrandPrimary else SurfaceMuted),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (done) {
+                            Icon(
+                                Icons.Default.Check,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        } else {
+                            Text(
+                                text = "${idx + 1}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = InkSecondary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = if (idx == activeIdx) FontWeight.Bold else FontWeight.Medium,
+                        color = if (done) InkPrimary else InkSecondary,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+    }
+}
