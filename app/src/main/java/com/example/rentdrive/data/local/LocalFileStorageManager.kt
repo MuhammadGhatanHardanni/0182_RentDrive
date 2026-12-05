@@ -106,3 +106,90 @@ class LocalFileStorageManager(private val context: Context) {
                 }
             }
         }
+
+    suspend fun deleteDocument(fileName: String): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val file = File(docsDir, fileName)
+            if (file.exists() && !file.delete()) {
+                throw IllegalStateException("Gagal menghapus berkas '$fileName'.")
+            }
+        }
+    }
+
+    suspend fun exportDocumentToUri(fileName: String, destinationUri: Uri): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val file = File(docsDir, fileName)
+                if (!file.exists() || !file.isFile || file.length() == 0L) {
+                    throw IllegalStateException("Berkas '$fileName' tidak ditemukan atau rusak.")
+                }
+                val outputStream = context.contentResolver.openOutputStream(destinationUri)
+                    ?: throw IllegalStateException("Tidak dapat membuka tujuan ekspor berkas.")
+                outputStream.use { out ->
+                    file.inputStream().use { it.copyTo(out) }
+                    out.flush()
+                }
+            }
+        }
+
+    fun createOpenExternalIntent(fileName: String): Result<Intent> = runCatching {
+        val file = File(docsDir, fileName)
+        if (!file.exists() || file.length() == 0L) {
+            throw IllegalStateException("Berkas '$fileName' tidak ditemukan atau rusak di penyimpanan lokal.")
+        }
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+        val mimeType = if (fileName.endsWith(".pdf", ignoreCase = true)) "application/pdf" else "text/plain"
+        Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, mimeType)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    }
+
+    private fun renderPdfPages(file: File): List<Bitmap> {
+        val bitmaps = mutableListOf<Bitmap>()
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+            PdfRenderer(pfd).use { renderer ->
+                val count = renderer.pageCount.coerceAtMost(15)
+                for (i in 0 until count) {
+                    renderer.openPage(i).use { page ->
+                        val width = (page.width * 2f).toInt().coerceAtLeast(1)
+                        val height = (page.height * 2f).toInt().coerceAtLeast(1)
+                        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+                        bitmap.eraseColor(Color.WHITE)
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        bitmaps.add(bitmap)
+                    }
+                }
+            }
+        }
+        return bitmaps
+    }
+
+    private fun ensureSufficientStorage() {
+        if (docsDir.usableSpace < 128 * 1024L) {
+            throw IllegalStateException("Ruang penyimpanan internal perangkat tidak mencukupi.")
+        }
+    }
+
+    private fun File.toDocumentItem(): LocalDocumentItem {
+        val type = when {
+            name.startsWith("Bukti_Sewa_") -> "Bukti Pemesanan"
+            name.startsWith("Laporan_Pengembalian_") -> "Laporan Pengembalian"
+            name.startsWith("Laporan_Transaksi_") -> "Laporan Transaksi"
+            else -> "Dokumen Lokal"
+        }
+        return LocalDocumentItem(
+            fileName = name,
+            absolutePath = absolutePath,
+            sizeBytes = length(),
+            lastModifiedMillis = lastModified(),
+            documentType = type,
+            isPdf = name.endsWith(".pdf", ignoreCase = true)
+        )
+    }
+
+    companion object {
+        const val DOCS_DIR_NAME = "rentdrive_docs"
+    }
+}
