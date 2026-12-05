@@ -116,3 +116,145 @@ class RentalViewModel(
             _uiState.update { it.copy(errorMessage = dateErr) }
             return
         }
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            val req = CreateRentalRequest(
+                vehicleId = vehicleId,
+                tanggalMulai = tanggalMulai.trim(),
+                tanggalSelesai = tanggalSelesai.trim(),
+                catatan = catatan.trim().takeIf { it.isNotBlank() }
+            )
+            when (val res = rentalRepository.createRental(req)) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            selectedRental = res.data,
+                            successMessage = "Pemesanan berhasil diajukan (${res.data.kodeTransaksi})."
+                        )
+                    }
+                    onCreated(res.data)
+                    loadRentals()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = res.message) }
+                }
+            }
+        }
+    }
+
+    fun updateRentalStatus(rentalId: Int, newStatus: String) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            when (val res = rentalRepository.updateRentalStatus(rentalId, newStatus)) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            selectedRental = res.data,
+                            successMessage = res.message.ifBlank { "Status transaksi diperbarui menjadi $newStatus." }
+                        )
+                    }
+                    loadRentals()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = res.message) }
+                }
+            }
+        }
+    }
+
+    fun cancelRental(rentalId: Int) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            when (val res = rentalRepository.cancelRental(rentalId)) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            selectedRental = res.data,
+                            successMessage = res.message.ifBlank { "Pemesanan berhasil dibatalkan." }
+                        )
+                    }
+                    loadRentals()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = res.message) }
+                }
+            }
+        }
+    }
+
+    fun deleteRental(rental: RentalDto) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            when (val res = rentalRepository.deleteRental(rental.id)) {
+                is Resource.Success -> {
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            successMessage = res.data.ifBlank { "Transaksi berhasil dihapus." }
+                        )
+                    }
+                    loadRentals()
+                }
+                is Resource.Error -> {
+                    _uiState.update { it.copy(isSubmitting = false, errorMessage = res.message) }
+                }
+            }
+        }
+    }
+
+    fun saveBookingReceiptToLocal(rental: RentalDto) {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            fileStorageManager.saveBookingReceipt(rental)
+                .onSuccess { doc ->
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            lastSavedFileName = doc.fileName,
+                            successMessage = "Bukti pemesanan disimpan: ${doc.fileName}"
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            errorMessage = err.localizedMessage ?: "Gagal menyimpan bukti pemesanan."
+                        )
+                    }
+                }
+        }
+    }
+
+    fun saveRentalsReportToLocal() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSubmitting = true, errorMessage = null) }
+            fileStorageManager.saveRentalsReport(_uiState.value.filteredRentals)
+                .onSuccess { doc ->
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            lastSavedFileName = doc.fileName,
+                            successMessage = "Laporan transaksi disimpan: ${doc.fileName}"
+                        )
+                    }
+                }
+                .onFailure { err ->
+                    _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
+                            errorMessage = err.localizedMessage ?: "Gagal menyimpan laporan transaksi."
+                        )
+                    }
+                }
+        }
+    }
+
+    fun clearMessages() {
+        _uiState.update { it.copy(errorMessage = null, successMessage = null, lastSavedFileName = null) }
+    }
+}
