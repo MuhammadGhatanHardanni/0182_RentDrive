@@ -137,3 +137,205 @@ fun BookingFormScreen(
     val estimatedTotal = if (vehicle != null) {
         Formatters.calculateEstimatedCost(tanggalMulai, tanggalSelesai, vehicle.tarifHarian)
     } else 0.0
+
+    Scaffold(
+        containerColor = CanvasBg,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        bottomBar = {
+            if (vehicle != null) {
+                Surface(
+                    color = SurfaceWhite,
+                    shadowElevation = 8.dp
+                ) {
+                    Column {
+                        HorizontalDivider(color = BorderSubtle)
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .navigationBarsPadding()
+                                .padding(horizontal = 20.dp, vertical = 14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Total Estimasi ($durationDays hari)",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = InkSecondary
+                                )
+                                Text(
+                                    text = Formatters.formatRupiah(estimatedTotal),
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = BrandPrimary
+                                )
+                            }
+                            RentDrivePrimaryButton(
+                                text = if (isVerified) stringResource(R.string.booking_confirm) else "Lengkapi Verifikasi Profil",
+                                isLoading = rentalState.isSubmitting,
+                                onClick = {
+                                    if (!isVerified) {
+                                        onNavigateToVerification()
+                                        return@RentDrivePrimaryButton
+                                    }
+                                    val err = Validators.validateRentalDateRange(tanggalMulai, tanggalSelesai)
+                                    dateError = err
+                                    if (err == null) {
+                                        rentalViewModel.createRental(
+                                            vehicleId = vehicle.id,
+                                            tanggalMulai = tanggalMulai,
+                                            tanggalSelesai = tanggalSelesai,
+                                            catatan = catatan
+                                        ) { created ->
+                                            onBookingCreated(created.id)
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(bottom = padding.calculateBottomPadding())
+        ) {
+            Column(modifier = Modifier.background(SurfaceWhite)) {
+                RentDriveStepHeader(
+                    currentStep = 2,
+                    totalSteps = 2,
+                    onBack = onNavigateBack,
+                    darkSurface = false
+                )
+                HorizontalDivider(color = BorderSubtle)
+            }
+
+            if (vehicle == null) {
+                LoadingView("Memuat informasi unit...")
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = dimensionResource(R.dimen.padding_medium), vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Column {
+                        Text(
+                            text = stringResource(R.string.booking_title),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = InkPrimary
+                        )
+                        Text(
+                            text = stringResource(R.string.booking_subtitle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = InkSecondary
+                        )
+                    }
+
+                    if (!isVerified) {
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable(onClick = onNavigateToVerification),
+                            shape = RoundedCornerShape(14.dp),
+                            color = StatusWarningBg
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(Icons.Default.VerifiedUser, contentDescription = null, tint = StatusWarningFg)
+                                Text(
+                                    text = "Status verifikasi: $verificationStatus. Selesaikan verifikasi KTP & SIM di Profil untuk mengirim pesanan.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = InkPrimary
+                                )
+                            }
+                        }
+                    }
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                        border = BorderStroke(1.dp, BorderSubtle),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            VehiclePhoto(
+                                photoUrl = vehicle.fotoKendaraan,
+                                contentDescription = vehicle.displayName,
+                                categoryName = vehicle.namaKategori,
+                                modelName = vehicle.displayName,
+                                cornerRadius = 12,
+                                modifier = Modifier
+                                    .width(92.dp)
+                                    .height(68.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "${vehicle.displayName} ${vehicle.tahun}",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = InkPrimary
+                                )
+                                Text(
+                                    text = "${vehicle.namaKategori ?: "Mobil"} · ${vehicle.transmisi} · ${vehicle.nomorPolisi}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = InkSecondary
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "${Formatters.formatRupiah(vehicle.tarifHarian)} / hari",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = BrandPrimary
+                                )
+                            }
+                        }
+                    }
+
+                    // Date selector directly open on canvas (no excess nested boxes)
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Tanggal Sewa",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = InkPrimary
+                            )
+                            if (durationDays > 0) {
+                                Surface(
+                                    shape = RoundedCornerShape(50),
+                                    color = BrandSoftBg
+                                ) {
+                                    Text(
+                                        text = "$durationDays Hari",
+                                        color = BrandOnSoft,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
