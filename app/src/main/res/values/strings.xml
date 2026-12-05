@@ -1,3 +1,110 @@
 <resources>
     <string name="app_name">RentDrive</string>
+
+    <!-- Aksi & Umpan Balik Umum -->
+    <string name="action_back">Kembali</string>
+    <string name="action_refresh">Muat ulang</string>
+    <string name="action_save">Simpan</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_close">Tutup</string>
+    <string name="action_delete">Hapus</string>
+    <string name="action_edit">Ubah</string>
+    <string name="action_retry">Coba Lagi</string>
+    <string name="action_confirm">Ya, Lanjutkan</string>
+    <string name="action_search">Cari</string>
+    <string name="action_clear_search">Bersihkan pencarian</string>
+    <string name="state_loading">Memuat data…</string>
+    <string name="state_error_title">Terjadi Kendala</string>
+    <string name="label_all">Semua</string>
+    <string name="label_all_status">Semua Status</string>
+    <string name="label_or">atau</string>
+    <string name="label_per_day">/hari</string>
+
+    <!-- Navigasi Bottom Bar -->
+    <string name="nav_home">Beranda</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_profile">Profil</string>
+    <string name="nav_dashboard">Dasbor</string>
+    <string name="nav_fleet">Armada</string>
+    <string name="nav_rentals">Sewa</string>
+    <string name="nav_returns">Kembali</string>
+
+    <!-- Autentikasi -->
+    <string name="login_title">Selamat datang kembali</string>
+    <string name="login_subtitle">Masuk untuk memilih armada dan mengelola pesanan Anda.</string>
+    <string name="login_button">Masuk</string>
+    <string name="login_register_button">Daftar Akun Baru</string>
+    <string name="register_title">Buat Akun Baru</string>
+    <string name="register_subtitle">Lengkapi data diri Anda untuk mulai menyewa kendaraan.</string>
+    <string name="register_button">Daftar Sekarang</string>
+    <string name="field_full_name">Nama Lengkap</string>
+    <string name="field_full_name_hint">Masukkan nama lengkap</string>
+    <string name="field_email">Email</string>
+    <string name="field_email_address">Alamat Email</string>
+    <string name="field_email_hint">nama@email.com</string>
+    <string name="field_phone">Nomor Telepon</string>
+    <string name="field_phone_hint">08xxxxxxxxxx</string>
+    <string name="field_password">Kata Sandi</string>
+    <string name="field_password_hint">Masukkan kata sandi</string>
+    <string name="field_password_min_hint">Minimal 6 karakter</string>
+    <string name="field_address">Alamat Lengkap</string>
+    <string name="field_ktp">Nomor KTP</string>
+    <string name="field_ktp_hint">16 digit angka</string>
+    <string name="field_sim">Nomor SIM A</string>
+    <string name="toggle_password">Tampilkan sandi</string>
+
+    <!-- Pelanggan: Katalog, Detail, Pemesanan, Riwayat -->
+    <string name="catalog_search_hint">Cari merek, model, atau nomor polisi…</string>
+    <string name="catalog_section_title">Armada Pilihan</string>
+    <string name="catalog_empty_title">Kendaraan Tidak Ditemukan</string>
+    <string name="catalog_empty_subtitle">Coba ubah kata kunci pencarian atau filter kategori.</string>
+    <string name="vehicle_detail_title">Detail Armada</string>
+    <string name="vehicle_book_now">Ajukan Sewa</string>
+    <string name="booking_title">Atur Jadwal Penyewaan</string>
+    <string name="booking_subtitle">Tentukan tanggal sewa dan durasi perjalanan Anda.</string>
+    <string name="booking_confirm">Konfirmasi &amp; Ajukan Sewa</string>
+    <string name="history_title">Riwayat</string>
+    <string name="history_tab_orders">Pesanan</string>
+    <string name="history_tab_receipts">Nota Tersimpan</string>
+    <string name="history_search_hint">Cari kode transaksi atau kendaraan…</string>
+    <string name="history_empty_title">Belum Ada Pesanan</string>
+    <string name="history_empty_subtitle">Riwayat pemesanan kendaraan Anda akan tampil di sini.</string>
+    <string name="rental_detail_title">Rincian Penyewaan</string>
+    <string name="rental_save_pdf">Simpan Nota PDF</string>
+    <string name="rental_open_receipts">Lihat Nota Tersimpan</string>
+    <string name="rental_cancel_button">Batalkan Pemesanan</string>
+
+    <!-- Profil & Verifikasi -->
+    <string name="profile_title">Profil</string>
+    <string name="profile_admin_title">Profil Admin</string>
+    <string name="profile_verification_title">Verifikasi Identitas</string>
+    <string name="profile_submit_verification">Kirim Dokumen Verifikasi</string>
+    <string name="profile_personal_info">Informasi Pribadi</string>
+    <string name="profile_change_password">Ubah Kata Sandi</string>
+    <string name="profile_logout">Keluar dari Akun</string>
+    <string name="profile_logout_confirm_title">Keluar dari RentDrive</string>
+    <string name="profile_logout_confirm_msg">Apakah Anda yakin ingin mengakhiri sesi akun saat ini?</string>
+    <string name="profile_logout_confirm_btn">Ya, Keluar</string>
+
+    <!-- Berkas Lokal PDF -->
+    <string name="archive_title_customer">Nota Tersimpan</string>
+    <string name="archive_subtitle_customer">Bukti transaksi PDF yang dapat dibuka kapan saja tanpa internet</string>
+    <string name="archive_title_admin">Laporan Transaksi PDF</string>
+    <string name="archive_subtitle_admin">Rekapitulasi laporan dan nota tersimpan di perangkat</string>
+    <string name="archive_empty_title">Belum Ada Dokumen Tersimpan</string>
+    <string name="archive_empty_subtitle">Simpan nota dari rincian pesanan atau cetak laporan agar dapat dibuka kapan saja tanpa internet.</string>
+
+    <!-- Admin -->
+    <string name="admin_dashboard_subtitle">Dasbor Admin</string>
+    <string name="admin_total_revenue">Total Nilai Transaksi</string>
+    <string name="admin_other_modules">Pengelolaan Lainnya</string>
+    <string name="admin_follow_up">Perlu Tindak Lanjut</string>
+    <string name="admin_see_all">Lihat Semua</string>
+    <string name="admin_users_title">Pengguna &amp; Verifikasi</string>
+    <string name="admin_categories_title">Kategori &amp; Tarif Denda</string>
+    <string name="admin_vehicles_title">Armada</string>
+    <string name="admin_rentals_title">Transaksi Sewa</string>
+    <string name="admin_returns_title">Pengembalian</string>
+    <string name="admin_verify_approve">Verifikasi</string>
+    <string name="admin_verify_reject">Tolak</string>
 </resources>
