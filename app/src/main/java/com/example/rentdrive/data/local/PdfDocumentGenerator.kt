@@ -142,3 +142,144 @@ internal object PdfDocumentGenerator {
         FileOutputStream(targetFile).use { doc.writeTo(it) }
         doc.close()
     }
+
+    fun writeReturnsReportPdf(targetFile: File, returns: List<ReturnDto>) {
+        val generatedAt = timestamp()
+        val totalTambahan = returns.sumOf { it.totalDenda + it.biayaKerusakan }
+
+        val doc = PdfDocument()
+        var pageNum = 1
+        var page = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNum).create())
+        var canvas = page.canvas
+
+        drawHeader(canvas, "LAPORAN PENGEMBALIAN, DENDA & BIAYA KERUSAKAN", "Dicetak: $generatedAt")
+        var y = drawSummaryStrip(
+            canvas, "Total Pengembalian", "${returns.size} Catatan",
+            "Total Denda & Kerusakan", Formatters.formatRupiah(totalTambahan), 136f
+        ) + 20f
+        y = drawSectionTitle(canvas, "Riwayat Pengembalian Unit", y)
+
+        if (returns.isEmpty()) {
+            canvas.drawText("Tidak ada data pengembalian pada laporan ini.", MARGIN, y + 18f, bodyPaint())
+        } else {
+            returns.forEachIndexed { idx, ret ->
+                if (y > PAGE_HEIGHT - 135f) {
+                    drawFooter(canvas, "RentDrive — Laporan Pengembalian & Denda Resmi", pageNum)
+                    doc.finishPage(page)
+                    pageNum++
+                    page = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNum).create())
+                    canvas = page.canvas
+                    drawHeader(canvas, "LAPORAN PENGEMBALIAN & DENDA (LANJUTAN)", "Dicetak: $generatedAt")
+                    y = 136f
+                }
+                drawCardBox(canvas, y, 86f)
+                canvas.drawText("${idx + 1}. ${ret.kodePengembalian}  (Sewa: ${ret.kodeTransaksi ?: "-"})", MARGIN + 12f, y + 20f, bodyBoldPaint(Color.parseColor("#0B3A3F")))
+                val finalPaint = bodyBoldPaint().apply { textAlign = Paint.Align.RIGHT }
+                canvas.drawText(Formatters.formatRupiah(ret.totalBiayaAkhir), PAGE_WIDTH - MARGIN - 12f, y + 20f, finalPaint)
+                canvas.drawText("Pelanggan: ${ret.namaPelanggan ?: "-"}  |  Unit: ${ret.vehicleDisplayName} (${ret.nomorPolisi ?: "-"})", MARGIN + 12f, y + 40f, bodyPaint())
+                canvas.drawText(
+                    "Kembali: ${Formatters.formatDisplayDate(ret.tanggalKembali)}  •  Telat: ${ret.hariTerlambat} hari  •  Denda: ${Formatters.formatRupiah(ret.totalDenda)}  •  Kerusakan: ${Formatters.formatRupiah(ret.biayaKerusakan)}",
+                    MARGIN + 12f, y + 58f, labelSmallPaint()
+                )
+                canvas.drawText("Kondisi: ${ret.kondisiKendaraan}", MARGIN + 12f, y + 74f, labelSmallPaint())
+                y += 96f
+            }
+        }
+
+        drawFooter(canvas, "RentDrive — Laporan Pengembalian & Denda Resmi", pageNum)
+        doc.finishPage(page)
+        FileOutputStream(targetFile).use { doc.writeTo(it) }
+        doc.close()
+    }
+
+    private fun drawCardBox(canvas: Canvas, y: Float, height: Float) {
+        val rect = RectF(MARGIN, y, PAGE_WIDTH - MARGIN, y + height)
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F6F8F8") }
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#E5EBEB")
+            style = Paint.Style.STROKE
+            strokeWidth = 1f
+        }
+        canvas.drawRoundRect(rect, 10f, 10f, bg)
+        canvas.drawRoundRect(rect, 10f, 10f, stroke)
+    }
+
+    private fun drawHeader(canvas: Canvas, subtitle: String, metaRight: String) {
+        val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0B3A3F") }
+        canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), 110f, headerPaint)
+        val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE; textSize = 24f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#67D9DE"); textSize = 11f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE; textSize = 10f; textAlign = Paint.Align.RIGHT
+        }
+        canvas.drawText("RENTDRIVE", MARGIN, 52f, brandPaint)
+        canvas.drawText(subtitle, MARGIN, 76f, subPaint)
+        canvas.drawText(metaRight, PAGE_WIDTH - MARGIN, 52f, metaPaint)
+    }
+
+    private fun drawSummaryStrip(
+        canvas: Canvas,
+        leftLabel: String,
+        leftValue: String,
+        rightLabel: String,
+        rightValue: String,
+        y: Float
+    ): Float {
+        val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0B3A3F") }
+        canvas.drawRoundRect(RectF(MARGIN, y, PAGE_WIDTH - MARGIN, y + 60f), 12f, 12f, boxPaint)
+        canvas.drawText(leftLabel.uppercase(), MARGIN + 16f, y + 22f, labelSmallPaint(Color.parseColor("#CFE0E1")))
+        canvas.drawText(leftValue, MARGIN + 16f, y + 44f, titleLargePaint(Color.WHITE))
+        val rLabel = labelSmallPaint(Color.parseColor("#CFE0E1")).apply { textAlign = Paint.Align.RIGHT }
+        val rVal = titleLargePaint(Color.parseColor("#67D9DE")).apply { textAlign = Paint.Align.RIGHT }
+        canvas.drawText(rightLabel.uppercase(), PAGE_WIDTH - MARGIN - 16f, y + 22f, rLabel)
+        canvas.drawText(rightValue, PAGE_WIDTH - MARGIN - 16f, y + 44f, rVal)
+        return y + 60f
+    }
+
+    private fun drawSectionTitle(canvas: Canvas, title: String, y: Float): Float {
+        canvas.drawText(title, MARGIN, y + 14f, titleMediumPaint())
+        val line = Paint().apply { color = Color.parseColor("#E5EBEB"); strokeWidth = 1f }
+        canvas.drawLine(MARGIN, y + 22f, PAGE_WIDTH - MARGIN, y + 22f, line)
+        return y + 36f
+    }
+
+    private fun drawKeyValueRow(canvas: Canvas, label: String, value: String, y: Float, emphasize: Boolean = false): Float {
+        canvas.drawText(label, MARGIN, y + 12f, bodyPaint(Color.parseColor("#5E7073")))
+        val valPaint = bodyBoldPaint(if (emphasize) Color.parseColor("#0B3A3F") else Color.parseColor("#101E20"))
+            .apply { textAlign = Paint.Align.RIGHT }
+        canvas.drawText(value.take(56), PAGE_WIDTH - MARGIN, y + 12f, valPaint)
+        return y + 24f
+    }
+
+    private fun drawFooter(canvas: Canvas, note: String, pageNumber: Int) {
+        val line = Paint().apply { color = Color.parseColor("#E5EBEB"); strokeWidth = 1f }
+        canvas.drawLine(MARGIN, PAGE_HEIGHT - 54f, PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 54f, line)
+        canvas.drawText(note, MARGIN, PAGE_HEIGHT - 34f, labelSmallPaint())
+        val pPaint = labelSmallPaint().apply { textAlign = Paint.Align.RIGHT }
+        canvas.drawText("Halaman $pageNumber", PAGE_WIDTH - MARGIN, PAGE_HEIGHT - 34f, pPaint)
+    }
+
+    private fun titleLargePaint(color: Int = Color.parseColor("#101E20")) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color; textSize = 16f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+    }
+
+    private fun titleMediumPaint(color: Int = Color.parseColor("#101E20")) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color; textSize = 13f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+    }
+
+    private fun bodyBoldPaint(color: Int = Color.parseColor("#101E20")) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color; textSize = 11.5f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+    }
+
+    private fun bodyPaint(color: Int = Color.parseColor("#374151")) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color; textSize = 11f
+    }
+
+    private fun labelSmallPaint(color: Int = Color.parseColor("#5E7073")) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = color; textSize = 9.5f
+    }
+}
