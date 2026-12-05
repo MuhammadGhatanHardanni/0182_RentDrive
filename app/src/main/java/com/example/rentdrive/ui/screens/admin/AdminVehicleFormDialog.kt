@@ -83,3 +83,96 @@ internal fun VehicleFormDialog(
     var status by remember(editingVehicle) { mutableStateOf(editingVehicle?.status ?: AppConstants.VehicleStatus.TERSEDIA) }
 
     val selectedCategoryName = categories.firstOrNull { it.id == selectedCategoryId }?.namaKategori
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = SurfaceWhite,
+        shape = RoundedCornerShape(dimensionResource(R.dimen.radius_dialog)),
+        title = { Text(if (editingVehicle == null) "Tambah Unit Armada" else "Ubah Data Armada", fontWeight = FontWeight.Bold, color = InkPrimary) },
+        text = {
+            val colors = rentDriveInputColors()
+            val radius = dimensionResource(R.dimen.radius_input)
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Surface(shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, BorderSubtle), modifier = Modifier.fillMaxWidth()) {
+                    Column {
+                        VehiclePhoto(
+                            photoUrl = fotoUrl.ifBlank { null },
+                            contentDescription = "$merek $model",
+                            categoryName = selectedCategoryName,
+                            modelName = "$merek $model",
+                            cornerRadius = 0,
+                            modifier = Modifier.fillMaxWidth().height(120.dp)
+                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(if (fotoUrl.isBlank()) "Foto studio otomatis" else "Pratinjau URL foto", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
+                            if (fotoUrl.isNotBlank()) {
+                                TextButton(onClick = { fotoUrl = "" }, contentPadding = PaddingValues(horizontal = 6.dp)) {
+                                    Text("Reset", style = MaterialTheme.typography.labelSmall, color = BrandPrimary)
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Text("Kategori Kendaraan:", style = MaterialTheme.typography.labelMedium, color = InkSecondary)
+                if (categories.isEmpty()) {
+                    Text("Belum ada kategori. Tambahkan kategori terlebih dahulu.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                } else {
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(categories, key = { it.id }) { cat ->
+                            RentDrivePillTab(cat.namaKategori, selectedCategoryId == cat.id, { selectedCategoryId = cat.id })
+                        }
+                    }
+                }
+
+                OutlinedTextField(merek, { merek = it }, label = { Text("Merek") }, placeholder = { Text("Toyota, Honda") }, singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(model, { model = it }, label = { Text("Model") }, placeholder = { Text("Avanza, Brio") }, singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(nomorPolisi, { nomorPolisi = it }, label = { Text("Nomor Polisi") }, placeholder = { Text("AB 1234 CD") }, singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = tarifHarian,
+                    onValueChange = { tarifHarian = it.filter(Char::isDigit) },
+                    label = { Text("Tarif Sewa Harian (Rp)") },
+                    placeholder = { Text("Contoh: 350000") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small))) {
+                    OutlinedTextField(tahun, { tahun = it.filter(Char::isDigit).take(4) }, label = { Text("Tahun") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.weight(1f))
+                    OutlinedTextField(kapasitas, { kapasitas = it.filter(Char::isDigit).take(2) }, label = { Text("Kursi") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.weight(1f))
+                }
+
+                Text("Transmisi:", style = MaterialTheme.typography.labelMedium, color = InkSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small))) {
+                    AppConstants.Transmission.ALL.forEach { tr -> RentDrivePillTab(tr, transmisi == tr, { transmisi = tr }) }
+                }
+
+                Text("Status Ketersediaan:", style = MaterialTheme.typography.labelMedium, color = InkSecondary)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(AppConstants.VehicleStatus.FORM_OPTIONS) { st -> RentDrivePillTab(st, status == st, { status = st }) }
+                }
+
+                OutlinedTextField(
+                    value = fotoUrl, onValueChange = { fotoUrl = it },
+                    label = { Text("URL Foto (Opsional)") },
+                    trailingIcon = { if (fotoUrl.isNotEmpty()) IconButton(onClick = { fotoUrl = "" }) { Icon(Icons.Default.Close, null, tint = InkSecondary) } },
+                    singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(selectedCategoryId, merek, model, nomorPolisi, tahun, transmisi, kapasitas, tarifHarian, fotoUrl, status) },
+                enabled = !isSubmitting,
+                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
+                shape = RoundedCornerShape(dimensionResource(R.dimen.padding_card))
+            ) { Text(stringResource(R.string.action_save), fontWeight = FontWeight.SemiBold) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel), color = InkSecondary) }
+        }
+    )
+}
