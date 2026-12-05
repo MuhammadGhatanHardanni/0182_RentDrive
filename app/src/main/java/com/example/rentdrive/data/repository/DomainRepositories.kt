@@ -66,3 +66,62 @@ class VehicleRepository(private val api: RentDriveApiService) {
             status = status?.takeIf { it.isNotBlank() && it != "Semua" }
         )
     }
+
+    suspend fun getVehicleById(id: Int): Resource<VehicleDto> =
+        safeApiCall { api.getVehicleById(id) }
+
+    suspend fun createVehicle(request: VehicleRequest): Resource<VehicleDto> =
+        safeApiCall { api.createVehicle(request) }
+
+    suspend fun updateVehicle(id: Int, request: VehicleRequest): Resource<VehicleDto> =
+        safeApiCall { api.updateVehicle(id, request) }
+
+    suspend fun deleteVehicle(id: Int): Resource<String> =
+        safeUnitApiCall { api.deleteVehicle(id) }
+}
+
+class RentalRepository(private val api: RentDriveApiService) {
+    suspend fun getRentals(
+        search: String? = null,
+        status: String? = null
+    ): Resource<List<RentalDto>> = safeApiCall {
+        api.getRentals(
+            search = search?.takeIf { it.isNotBlank() },
+            status = status?.takeIf { it.isNotBlank() && it != "Semua" }
+        )
+    }
+
+    suspend fun getRentalById(id: Int): Resource<RentalDto> =
+        safeApiCall { api.getRentalById(id) }
+
+    suspend fun createRental(request: CreateRentalRequest): Resource<RentalDto> =
+        safeApiCall { api.createRental(request) }
+
+    suspend fun updateRentalStatus(id: Int, statusSewa: String): Resource<RentalDto> =
+        safeApiCall { api.updateRentalStatus(id, UpdateRentalStatusRequest(statusSewa)) }
+
+    suspend fun cancelRental(id: Int): Resource<RentalDto> =
+        safeApiCall { api.cancelRental(id) }
+
+    suspend fun deleteRental(id: Int): Resource<String> =
+        safeUnitApiCall { api.deleteRental(id) }
+}
+
+class ReturnRepository(private val api: RentDriveApiService) {
+    suspend fun getReturns(search: String? = null): Resource<List<ReturnDto>> =
+        safeApiCall { api.getReturns(search?.takeIf { it.isNotBlank() }) }
+
+    suspend fun createReturn(request: CreateReturnRequest): Resource<ReturnDto> =
+        safeApiCall { api.createReturn(request) }
+
+    suspend fun updateReturn(
+        id: Int,
+        kondisiKendaraan: String,
+        biayaKerusakan: Double
+    ): Resource<ReturnDto> = safeApiCall {
+        api.updateReturn(id, UpdateReturnRequest(kondisiKendaraan, biayaKerusakan))
+    }
+
+    suspend fun deleteReturn(id: Int): Resource<String> =
+        safeUnitApiCall { api.deleteReturn(id) }
+}
