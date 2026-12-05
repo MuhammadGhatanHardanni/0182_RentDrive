@@ -160,3 +160,172 @@ fun AdminRentalsScreen(
                     placeholder = "Cari kode, nama pelanggan, atau mobil..."
                 )
                 Spacer(modifier = Modifier.height(10.dp))
+
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(statusList) { status ->
+                        RentDrivePillTab(
+                            label = status,
+                            selected = uiState.selectedStatus == status,
+                            onClick = { viewModel.onStatusFilterChange(status) }
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+
+                when {
+                    uiState.isLoading && uiState.allRentals.isEmpty() -> LoadingView("Memuat daftar transaksi...")
+                    uiState.errorMessage != null && uiState.allRentals.isEmpty() -> ErrorStateView(
+                        message = uiState.errorMessage.orEmpty(),
+                        onRetry = { viewModel.loadRentals() }
+                    )
+                    uiState.filteredRentals.isEmpty() -> EmptyStateView(
+                        title = "Tidak Ada Transaksi",
+                        subtitle = "Belum ada transaksi penyewaan yang sesuai filter.",
+                        icon = Icons.AutoMirrored.Filled.ReceiptLong
+                    )
+                    else -> {
+                        LazyColumn(
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            contentPadding = PaddingValues(bottom = 24.dp)
+                        ) {
+                            items(uiState.filteredRentals, key = { it.id }) { rental ->
+                                Card(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onRentalDetailClick(rental.id) },
+                                    shape = RoundedCornerShape(18.dp),
+                                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+                                    border = BorderStroke(1.dp, BorderSubtle),
+                                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(IntrinsicSize.Min)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .width(4.dp)
+                                                .fillMaxHeight()
+                                                .background(statusAccentColor(rental.statusSewa))
+                                        )
+                                        Column(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .padding(14.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.SpaceBetween,
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                Text(
+                                                    text = rental.kodeTransaksi,
+                                                    style = MaterialTheme.typography.labelLarge,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = BrandPrimary
+                                                )
+                                                StatusBadge(rental.statusSewa)
+                                            }
+                                            Spacer(modifier = Modifier.height(6.dp))
+                                            Text(
+                                                text = "${rental.namaPelanggan ?: "Pelanggan"} · ${rental.vehicleDisplayName}",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = InkPrimary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "${Formatters.formatDisplayDate(rental.tanggalMulai)} – ${Formatters.formatDisplayDate(rental.tanggalSelesai)} · ${Formatters.formatRupiah(rental.totalAkhir)}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = InkSecondary
+                                            )
+
+                                            when (rental.statusSewa) {
+                                                AppConstants.RentalStatus.MENUNGGU -> {
+                                                    Spacer(modifier = Modifier.height(10.dp))
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                                    ) {
+                                                        OutlinedButton(
+                                                            onClick = {
+                                                                viewModel.updateRentalStatus(rental.id, AppConstants.RentalStatus.DITOLAK)
+                                                            },
+                                                            enabled = !uiState.isSubmitting,
+                                                            shape = RoundedCornerShape(12.dp),
+                                                            border = BorderStroke(1.dp, StatusDangerFg.copy(alpha = 0.45f)),
+                                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = StatusDangerFg),
+                                                            modifier = Modifier.weight(1f)
+                                                        ) {
+                                                            Text("Tolak", fontWeight = FontWeight.SemiBold)
+                                                        }
+                                                        Button(
+                                                            onClick = {
+                                                                viewModel.updateRentalStatus(rental.id, AppConstants.RentalStatus.DISETUJUI)
+                                                            },
+                                                            enabled = !uiState.isSubmitting,
+                                                            shape = RoundedCornerShape(12.dp),
+                                                            colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
+                                                            modifier = Modifier.weight(1f)
+                                                        ) {
+                                                            Text("Setujui", fontWeight = FontWeight.SemiBold)
+                                                        }
+                                                    }
+                                                }
+                                                AppConstants.RentalStatus.DISETUJUI -> {
+                                                    Spacer(modifier = Modifier.height(10.dp))
+                                                    Button(
+                                                        onClick = {
+                                                            viewModel.updateRentalStatus(rental.id, AppConstants.RentalStatus.BERJALAN)
+                                                        },
+                                                        enabled = !uiState.isSubmitting,
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
+                                                        modifier = Modifier.fillMaxWidth()
+                                                    ) {
+                                                        Text("Serah Terima & Mulai Sewa", fontWeight = FontWeight.SemiBold)
+                                                    }
+                                                }
+                                                AppConstants.RentalStatus.DIBATALKAN,
+                                                AppConstants.RentalStatus.DITOLAK -> {
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.End
+                                                    ) {
+                                                        IconButton(onClick = { deletingRental = rental }) {
+                                                            Icon(
+                                                                Icons.Default.Delete,
+                                                                contentDescription = "Hapus transaksi",
+                                                                tint = MaterialTheme.colorScheme.error,
+                                                                modifier = Modifier.size(20.dp)
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    deletingRental?.let { rental ->
+        ConfirmActionDialog(
+            title = "Hapus Transaksi",
+            message = "Apakah Anda yakin ingin menghapus transaksi '${rental.kodeTransaksi}'?",
+            confirmText = "Hapus",
+            onConfirm = {
+                viewModel.deleteRental(rental)
+                deletingRental = null
+            },
+            onDismiss = { deletingRental = null }
+        )
+    }
+}
