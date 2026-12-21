@@ -149,11 +149,14 @@ class VehicleViewModel(
     ) {
         val err = (if (categoryId == null || categoryId <= 0) "Kategori kendaraan wajib dipilih" else null)
             ?: Validators.validateRequired(merek, "Merek kendaraan")
+            ?: Validators.validateMaxLength(merek, "Merek kendaraan", 50)
             ?: Validators.validateRequired(model, "Model kendaraan")
-            ?: Validators.validateRequired(nomorPolisi, "Nomor polisi")
+            ?: Validators.validateMaxLength(model, "Model kendaraan", 80)
+            ?: Validators.validateLicensePlate(nomorPolisi)
             ?: Validators.validateVehicleYear(tahunRaw)
             ?: Validators.validatePassengerCapacity(kapasitasRaw)
             ?: Validators.validatePositiveNumber(tarifHarianRaw, "Tarif sewa harian")
+            ?: Validators.validateOptionalImageUrl(fotoUrl)
         if (err != null) {
             _uiState.update { it.copy(errorMessage = err) }
             return
@@ -163,7 +166,7 @@ class VehicleViewModel(
             categoryId = categoryId!!,
             merek = merek.trim(),
             model = model.trim(),
-            nomorPolisi = nomorPolisi.trim().uppercase(),
+            nomorPolisi = Validators.normalizeLicensePlate(nomorPolisi),
             tahun = tahunRaw.toInt(),
             transmisi = transmisi,
             kapasitasPenumpang = kapasitasRaw.toInt(),

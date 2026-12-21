@@ -102,6 +102,7 @@ class ReturnViewModel(
         val err = Validators.validateReturnDate(rental.tanggalMulai, tanggalKembali)
             ?: Validators.validateRequired(kondisiKendaraan, "Catatan kondisi kendaraan")
             ?: Validators.validateNonNegativeNumber(cleanDamage, "Biaya kerusakan")
+            ?: Validators.validateDamageCondition(cleanDamage, kondisiKendaraan)
         if (err != null) {
             _uiState.update { it.copy(errorMessage = err) }
             return
@@ -152,6 +153,7 @@ class ReturnViewModel(
         val cleanDamage = biayaKerusakanRaw.trim().ifBlank { "0" }
         val err = Validators.validateRequired(kondisiKendaraan, "Catatan kondisi kendaraan")
             ?: Validators.validateNonNegativeNumber(cleanDamage, "Biaya kerusakan")
+            ?: Validators.validateDamageCondition(cleanDamage, kondisiKendaraan)
         if (err != null) {
             _uiState.update { it.copy(errorMessage = err) }
             return

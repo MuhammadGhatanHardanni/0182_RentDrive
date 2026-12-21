@@ -52,6 +52,7 @@ class ProfileViewModel(
         onSuccess: () -> Unit = {}
     ) {
         val nameErr = Validators.validateRequired(namaLengkap, "Nama lengkap")
+            ?: Validators.validateMaxLength(namaLengkap, "Nama lengkap", 100)
         val phoneErr = Validators.validatePhone(noTelepon)
         val passErr = Validators.validatePassword(newPassword, required = false)
         val firstErr = nameErr ?: phoneErr ?: passErr
