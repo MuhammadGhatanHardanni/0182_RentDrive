@@ -1,30 +1,55 @@
 package com.example.rentdrive.utils
 
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
+
 object Validators {
     private val emailRegex = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
     private val ktpRegex = Regex("^\\d{16}$")
+    private val simRegex = Regex("^[A-Za-z0-9\\-\\s]{8,20}$")
+    private val licensePlateRegex = Regex("^[A-Z]{1,2}\\s?\\d{1,4}(\\s?[A-Z]{1,3})?$")
+    private val genericGoodConditionNotes = setOf(
+        "baik", "bagus", "normal", "aman", "mulus", "tanpa kerusakan", "-"
+    )
+
+    const val MAX_RENTAL_DAYS = 60L
 
     fun validateRequired(value: String, fieldName: String): String? =
         if (value.isBlank()) "$fieldName wajib diisi" else null
 
-    fun validateEmail(email: String): String? = when {
-        email.isBlank() -> "Alamat email wajib diisi"
-        !emailRegex.matches(email.trim()) -> "Format alamat email tidak valid"
-        else -> null
+    fun validateMaxLength(value: String, fieldName: String, maxLength: Int): String? =
+        if (value.trim().length > maxLength) "$fieldName maksimal $maxLength karakter" else null
+
+    fun validateEmail(email: String): String? {
+        val cleaned = email.trim()
+        return when {
+            cleaned.isBlank() -> "Alamat email wajib diisi"
+            cleaned.length > 100 -> "Alamat email maksimal 100 karakter"
+            !emailRegex.matches(cleaned) -> "Format alamat email tidak valid"
+            else -> null
+        }
     }
 
     fun validatePassword(password: String, required: Boolean = true): String? = when {
         password.isBlank() && required -> "Kata sandi wajib diisi"
         password.isNotBlank() && password.length < 6 -> "Kata sandi minimal 6 karakter"
+        password.length > 72 -> "Kata sandi maksimal 72 karakter"
         else -> null
     }
 
     fun validatePhone(phone: String): String? {
         val cleaned = phone.trim()
+        if (cleaned.isBlank()) return "Nomor telepon wajib diisi"
+        val normalized = cleaned.replace(" ", "").replace("-", "")
+        val hasValidPrefix = normalized.startsWith("0") ||
+            normalized.startsWith("+62") ||
+            normalized.startsWith("62")
+        val digitsOnly = normalized.removePrefix("+")
         return when {
-            cleaned.isBlank() -> "Nomor telepon wajib diisi"
-            cleaned.length < 9 || !cleaned.all { it.isDigit() || it == '+' || it == '-' } ->
-                "Format nomor telepon tidak valid"
+            !digitsOnly.all(Char::isDigit) || !hasValidPrefix ->
+                "Format nomor telepon tidak valid (gunakan awalan 08 atau +62)"
+            digitsOnly.length !in 10..15 ->
+                "Nomor telepon harus terdiri dari 10 hingga 15 digit"
             else -> null
         }
     }
@@ -42,7 +67,34 @@ object Validators {
         val cleaned = sim.trim()
         return when {
             cleaned.isBlank() -> "Nomor SIM A wajib diisi"
-            cleaned.length < 8 -> "Nomor SIM A minimal 8 karakter"
+            cleaned.length !in 8..20 -> "Nomor SIM A harus terdiri dari 8 hingga 20 karakter"
+            !simRegex.matches(cleaned) -> "Nomor SIM A hanya boleh berisi huruf, angka, spasi, atau tanda hubung"
+            else -> null
+        }
+    }
+
+    fun normalizeLicensePlate(plate: String): String =
+        plate.trim().uppercase().replace(Regex("\\s+"), " ")
+
+    fun validateLicensePlate(plate: String): String? {
+        val normalized = normalizeLicensePlate(plate)
+        return when {
+            normalized.isBlank() -> "Nomor polisi wajib diisi"
+            normalized.length > 20 -> "Nomor polisi maksimal 20 karakter"
+            !licensePlateRegex.matches(normalized) ->
+                "Format nomor polisi tidak valid (contoh: AB 1234 XY)"
+            else -> null
+        }
+    }
+
+    fun validateOptionalImageUrl(url: String): String? {
+        val cleaned = url.trim()
+        if (cleaned.isBlank()) return null
+        return when {
+            cleaned.length > 255 -> "URL foto maksimal 255 karakter"
+            cleaned.any(Char::isWhitespace) ||
+                (!cleaned.startsWith("http://") && !cleaned.startsWith("https://")) ->
+                "URL foto harus diawali http:// atau https:// tanpa spasi"
             else -> null
         }
     }
@@ -71,14 +123,28 @@ object Validators {
         return if (cap !in 1..60) "Kapasitas penumpang harus antara 1 hingga 60" else null
     }
 
-    fun validateRentalDateRange(startIso: String, endIso: String): String? {
+    fun validateRentalDateRange(
+        startIso: String,
+        endIso: String,
+        allowPastDate: Boolean = false,
+        maxDays: Long = MAX_RENTAL_DAYS,
+        today: LocalDate = LocalDate.now()
+    ): String? {
         val start = Formatters.parseIsoDate(startIso)
             ?: return "Tanggal mulai sewa harus berformat YYYY-MM-DD"
         val end = Formatters.parseIsoDate(endIso)
             ?: return "Tanggal selesai sewa harus berformat YYYY-MM-DD"
-        return if (end.isBefore(start)) {
-            "Tanggal selesai tidak boleh lebih awal dari tanggal mulai"
-        } else null
+        if (!allowPastDate && start.isBefore(today)) {
+            return "Tanggal mulai sewa tidak boleh lebih awal dari hari ini"
+        }
+        if (end.isBefore(start)) {
+            return "Tanggal selesai tidak boleh lebih awal dari tanggal mulai"
+        }
+        val duration = ChronoUnit.DAYS.between(start, end).coerceAtLeast(1L)
+        if (duration > maxDays) {
+            return "Durasi penyewaan maksimal $maxDays hari per transaksi"
+        }
+        return null
     }
 
     fun validateReturnDate(rentalStartIso: String, actualReturnIso: String): String? {
@@ -88,6 +154,15 @@ object Validators {
             ?: return "Tanggal pengembalian harus berformat YYYY-MM-DD"
         return if (actual.isBefore(start)) {
             "Tanggal pengembalian tidak boleh lebih awal dari tanggal mulai sewa"
+        } else null
+    }
+
+    fun validateDamageCondition(damageCostRaw: String, conditionNote: String): String? {
+        val cost = damageCostRaw.trim().ifBlank { "0" }.toDoubleOrNull() ?: return null
+        if (cost <= 0.0) return null
+        val cleaned = conditionNote.trim().lowercase()
+        return if (cleaned.length < 5 || cleaned in genericGoodConditionNotes) {
+            "Jika terdapat biaya kerusakan, jelaskan detail kerusakan pada catatan kondisi kendaraan"
         } else null
     }
 }
