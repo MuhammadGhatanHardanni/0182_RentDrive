@@ -3,6 +3,7 @@ package com.example.rentdrive
 import com.example.rentdrive.data.model.ReturnDto
 import com.example.rentdrive.utils.Formatters
 import com.example.rentdrive.utils.Validators
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -40,6 +41,8 @@ class FormattersAndValidatorsTest {
 
     @Test
     fun validators_validateEmailPasswordKtpSimAndNumbers() {
+        val referenceToday = LocalDate.of(2026, 12, 8)
+
         assertNull(Validators.validateEmail("pelanggan@rentdrive.id"))
         assertNotNull(Validators.validateEmail("bukan-email"))
         assertNull(Validators.validatePassword("rahasia123", required = true))
@@ -51,6 +54,7 @@ class FormattersAndValidatorsTest {
         assertNotNull(Validators.validateKtp("340407120501000A"))
         assertNull(Validators.validateSim("SIM-A-0123456789"))
         assertNotNull(Validators.validateSim("123"))
+        assertNotNull(Validators.validateSim("SIM@INVALID#123"))
 
         // Validasi tarif harian (> 0) dan biaya kerusakan/denda (>= 0)
         assertNull(Validators.validatePositiveNumber("350000", "Tarif Harian"))
@@ -61,10 +65,60 @@ class FormattersAndValidatorsTest {
         assertNotNull(Validators.validateNonNegativeNumber("-100", "Biaya Kerusakan"))
 
         // Validasi rentang tanggal sewa & pengembalian
-        assertNotNull(Validators.validateRentalDateRange("2026-12-10", "2026-12-08"))
-        assertNull(Validators.validateRentalDateRange("2026-12-08", "2026-12-10"))
+        assertNotNull(Validators.validateRentalDateRange("2026-12-10", "2026-12-08", today = referenceToday))
+        assertNull(Validators.validateRentalDateRange("2026-12-08", "2026-12-10", today = referenceToday))
         assertNotNull(Validators.validateReturnDate("2026-12-08", "2026-12-07"))
         assertNull(Validators.validateReturnDate("2026-12-08", "2026-12-08"))
+    }
+
+    @Test
+    fun validators_validateLicensePlateAndNormalize() {
+        assertEquals("AB 1024 RD", Validators.normalizeLicensePlate("  ab   1024  rd "))
+        assertNull(Validators.validateLicensePlate("AB 1024 RD"))
+        assertNull(Validators.validateLicensePlate("b 9999 xyz"))
+        assertNull(Validators.validateLicensePlate("D 1234"))
+        assertNotNull(Validators.validateLicensePlate(""))
+        assertNotNull(Validators.validateLicensePlate("1234 ABCD"))
+        assertNotNull(Validators.validateLicensePlate("ABC 12345 XY"))
+    }
+
+    @Test
+    fun validators_validateIndonesianPhoneFormats() {
+        assertNull(Validators.validatePhone("081234567890"))
+        assertNull(Validators.validatePhone("+62 812-3456-7890"))
+        assertNull(Validators.validatePhone("6285678901234"))
+        assertNotNull(Validators.validatePhone("1234567890"))
+        assertNotNull(Validators.validatePhone("08123"))
+        assertNotNull(Validators.validatePhone("0812ABCD5678"))
+    }
+
+    @Test
+    fun validators_validateRentalPastDateAndMaxDuration() {
+        val referenceToday = LocalDate.of(2026, 12, 21)
+
+        // Tanggal mulai di masa lalu harus ditolak secara default
+        assertNotNull(Validators.validateRentalDateRange("2026-12-20", "2026-12-22", today = referenceToday))
+        // Hari ini valid
+        assertNull(Validators.validateRentalDateRange("2026-12-21", "2026-12-24", today = referenceToday))
+        // Durasi melebihi batas maksimal 60 hari ditolak
+        assertNotNull(Validators.validateRentalDateRange("2026-12-21", "2027-03-01", today = referenceToday))
+    }
+
+    @Test
+    fun validators_validateDamageConditionAndOptionalImageUrl() {
+        // Tanpa biaya kerusakan -> catatan "Baik" diperbolehkan
+        assertNull(Validators.validateDamageCondition("0", "Baik"))
+        // Ada biaya kerusakan -> catatan generik "Baik" atau terlalu singkat ditolak
+        assertNotNull(Validators.validateDamageCondition("250000", "Baik"))
+        assertNotNull(Validators.validateDamageCondition("250000", "lec"))
+        // Ada biaya kerusakan + rincian jelas -> valid
+        assertNull(Validators.validateDamageCondition("250000", "Bemper depan kiri tergores"))
+
+        // URL foto opsional
+        assertNull(Validators.validateOptionalImageUrl(""))
+        assertNull(Validators.validateOptionalImageUrl("https://cdn.rentdrive.id/brio.jpg"))
+        assertNotNull(Validators.validateOptionalImageUrl("ftp://invalid.url/car.jpg"))
+        assertNotNull(Validators.validateOptionalImageUrl("https://cdn.rentdrive.id/brio rs.jpg"))
     }
 
     @Test
