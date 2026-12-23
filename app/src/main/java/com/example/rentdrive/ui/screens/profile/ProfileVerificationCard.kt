@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -60,6 +61,7 @@ import com.example.rentdrive.ui.theme.StatusDangerFg
 import com.example.rentdrive.ui.theme.SurfaceMuted
 import com.example.rentdrive.ui.theme.SurfaceWhite
 import com.example.rentdrive.utils.AppConstants
+import com.example.rentdrive.utils.DocumentFileValidator
 import com.example.rentdrive.utils.Validators
 
 @Composable
@@ -75,13 +77,36 @@ internal fun ProfileVerificationCard(
     var verSim by remember(profile?.noSim) { mutableStateOf(profile?.noSim.orEmpty()) }
     var ktpUri by remember { mutableStateOf<Uri?>(null) }
     var simUri by remember { mutableStateOf<Uri?>(null) }
+    var ktpSizeLabel by remember { mutableStateOf<String?>(null) }
+    var simSizeLabel by remember { mutableStateOf<String?>(null) }
     var verError by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
 
     val ktpPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) { ktpUri = uri; verError = null }
+        if (uri != null) {
+            val meta = DocumentFileValidator.inspect(context, uri)
+            val err = Validators.validateDocumentImage(meta.mimeType, meta.sizeBytes, "foto KTP")
+            if (err != null) {
+                verError = err
+            } else {
+                ktpUri = uri
+                ktpSizeLabel = meta.sizeBytes?.let(Validators::formatFileSizeReadable)
+                verError = null
+            }
+        }
     }
     val simPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) { simUri = uri; verError = null }
+        if (uri != null) {
+            val meta = DocumentFileValidator.inspect(context, uri)
+            val err = Validators.validateDocumentImage(meta.mimeType, meta.sizeBytes, "foto SIM")
+            if (err != null) {
+                verError = err
+            } else {
+                simUri = uri
+                simSizeLabel = meta.sizeBytes?.let(Validators::formatFileSizeReadable)
+                verError = null
+            }
+        }
     }
 
     val canSubmit = verificationStatus == AppConstants.VerificationStatus.BELUM ||
@@ -174,8 +199,20 @@ internal fun ProfileVerificationCard(
                 )
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    DocumentPickerBox("Foto KTP", ktpUri, { ktpPicker.launch("image/*") }, Modifier.weight(1f))
-                    DocumentPickerBox("Foto SIM", simUri, { simPicker.launch("image/*") }, Modifier.weight(1f))
+                    DocumentPickerBox(
+                        label = "Foto KTP",
+                        selectedUri = ktpUri,
+                        sizeLabel = ktpSizeLabel,
+                        onClick = { ktpPicker.launch("image/*") },
+                        modifier = Modifier.weight(1f)
+                    )
+                    DocumentPickerBox(
+                        label = "Foto SIM",
+                        selectedUri = simUri,
+                        sizeLabel = simSizeLabel,
+                        onClick = { simPicker.launch("image/*") },
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
                 verError?.let {
@@ -196,6 +233,8 @@ internal fun ProfileVerificationCard(
                             onSubmit(verAlamat, verKtp, verSim, ktpUri, simUri) {
                                 ktpUri = null
                                 simUri = null
+                                ktpSizeLabel = null
+                                simSizeLabel = null
                             }
                         }
                     }
@@ -206,7 +245,13 @@ internal fun ProfileVerificationCard(
 }
 
 @Composable
-private fun DocumentPickerBox(label: String, selectedUri: Uri?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun DocumentPickerBox(
+    label: String,
+    selectedUri: Uri?,
+    sizeLabel: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     Surface(
         modifier = modifier.height(96.dp).clip(RoundedCornerShape(14.dp)).clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
@@ -217,7 +262,8 @@ private fun DocumentPickerBox(label: String, selectedUri: Uri?, onClick: () -> U
             Box(modifier = Modifier.fillMaxSize()) {
                 AsyncImage(model = selectedUri, contentDescription = label, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                 Surface(color = BrandPrimary.copy(alpha = 0.82f), shape = RoundedCornerShape(topStart = 8.dp), modifier = Modifier.align(Alignment.BottomEnd)) {
-                    Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+                    val badgeText = if (sizeLabel != null) "$label • $sizeLabel" else label
+                    Text(badgeText, style = MaterialTheme.typography.labelSmall, color = Color.White, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
                 }
             }
         } else {

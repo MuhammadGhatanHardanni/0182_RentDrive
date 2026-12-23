@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.rentdrive.data.model.UserDto
 import com.example.rentdrive.data.repository.AuthRepository
 import com.example.rentdrive.data.repository.Resource
+import com.example.rentdrive.utils.DocumentFileValidator
 import com.example.rentdrive.utils.Validators
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -103,6 +104,8 @@ class ProfileViewModel(
             ?: Validators.validateSim(noSim)
             ?: (if (ktpUri == null && current?.fotoKtp.isNullOrBlank()) "Foto KTP wajib dipilih terlebih dahulu" else null)
             ?: (if (simUri == null && current?.fotoSim.isNullOrBlank()) "Foto SIM A wajib dipilih terlebih dahulu" else null)
+            ?: ktpUri?.let { DocumentFileValidator.validateUri(context, it, "foto KTP") }
+            ?: simUri?.let { DocumentFileValidator.validateUri(context, it, "foto SIM") }
 
         if (err != null) {
             _uiState.update { it.copy(errorMessage = err) }

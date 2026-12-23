@@ -2,7 +2,6 @@ package com.example.rentdrive.data.repository
 
 import android.content.Context
 import android.net.Uri
-import android.provider.OpenableColumns
 import com.example.rentdrive.data.local.SessionManager
 import com.example.rentdrive.data.model.AuthData
 import com.example.rentdrive.data.model.LoginRequest
@@ -11,6 +10,8 @@ import com.example.rentdrive.data.model.RegisterRequest
 import com.example.rentdrive.data.model.UpdateProfileRequest
 import com.example.rentdrive.data.model.UserDto
 import com.example.rentdrive.data.remote.RentDriveApiService
+import com.example.rentdrive.utils.DocumentFileValidator
+import com.example.rentdrive.utils.Validators
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -91,7 +92,7 @@ class AuthRepository(
         simUri: Uri?
     ): Resource<UserDto> {
         val ktpPartResult = if (ktpUri != null) {
-            buildImagePart(context, ktpUri, "foto_ktp")
+            buildImagePart(context, ktpUri, "foto_ktp", "foto KTP")
         } else {
             Result.success(null)
         }
@@ -100,7 +101,7 @@ class AuthRepository(
         }
 
         val simPartResult = if (simUri != null) {
-            buildImagePart(context, simUri, "foto_sim")
+            buildImagePart(context, simUri, "foto_sim", "foto SIM")
         } else {
             Result.success(null)
         }
@@ -127,37 +128,37 @@ class AuthRepository(
     private suspend fun buildImagePart(
         context: Context,
         uri: Uri,
-        fieldName: String
+        fieldName: String,
+        documentLabel: String
     ): Result<MultipartBody.Part> = withContext(Dispatchers.IO) {
         runCatching {
-            val resolver = context.contentResolver
-            val mimeType = resolver.getType(uri)?.lowercase() ?: "image/jpeg"
-            if (mimeType !in setOf("image/jpeg", "image/jpg", "image/png")) {
-                throw IllegalArgumentException("Format foto identitas harus JPG atau PNG.")
+            val meta = DocumentFileValidator.inspect(context, uri)
+            val preCheckError = Validators.validateDocumentImage(
+                mimeType = meta.mimeType,
+                sizeBytes = meta.sizeBytes,
+                documentLabel = documentLabel
+            )
+            if (preCheckError != null) {
+                throw IllegalArgumentException(preCheckError)
             }
 
-            val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: throw IllegalStateException("Tidak dapat membaca berkas gambar dari perangkat.")
-            if (bytes.isEmpty()) {
-                throw IllegalArgumentException("Berkas gambar kosong atau rusak.")
-            }
-            if (bytes.size > MAX_IMAGE_BYTES) {
-                throw IllegalArgumentException("Ukuran berkas foto identitas maksimal 2 MB.")
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                ?: throw IllegalStateException("Tidak dapat membaca berkas $documentLabel dari perangkat.")
+            val actualError = Validators.validateDocumentImage(
+                mimeType = meta.mimeType,
+                sizeBytes = bytes.size.toLong(),
+                documentLabel = documentLabel
+            )
+            if (actualError != null) {
+                throw IllegalArgumentException(actualError)
             }
 
+            val mimeType = meta.mimeType ?: "image/jpeg"
             val ext = if (mimeType == "image/png") "png" else "jpg"
-            val fileName = resolveFileName(context, uri) ?: "${fieldName}.$ext"
+            val fileName = meta.fileName ?: "${fieldName}.$ext"
             val body = bytes.toRequestBody(mimeType.toMediaTypeOrNull())
             MultipartBody.Part.createFormData(fieldName, fileName, body)
         }
-    }
-
-    private fun resolveFileName(context: Context, uri: Uri): String? {
-        return runCatching {
-            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                if (c.moveToFirst()) c.getString(0) else null
-            }
-        }.getOrNull()
     }
 
     suspend fun logout() {
@@ -166,9 +167,5 @@ class AuthRepository(
             runCatching { api.logout(RefreshTokenRequest(refreshToken)) }
         }
         sessionManager.clearSession()
-    }
-
-    companion object {
-        private const val MAX_IMAGE_BYTES = 2 * 1024 * 1024
     }
 }
