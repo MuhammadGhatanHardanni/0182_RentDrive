@@ -13,6 +13,8 @@ object Validators {
     )
 
     const val MAX_RENTAL_DAYS = 60L
+    const val MAX_DOCUMENT_IMAGE_BYTES = 2L * 1024L * 1024L
+    private val allowedDocumentMimeTypes = setOf("image/jpeg", "image/jpg", "image/png")
 
     fun validateRequired(value: String, fieldName: String): String? =
         if (value.isBlank()) "$fieldName wajib diisi" else null
@@ -164,5 +166,31 @@ object Validators {
         return if (cleaned.length < 5 || cleaned in genericGoodConditionNotes) {
             "Jika terdapat biaya kerusakan, jelaskan detail kerusakan pada catatan kondisi kendaraan"
         } else null
+    }
+
+    fun validateDocumentImage(
+        mimeType: String?,
+        sizeBytes: Long?,
+        documentLabel: String
+    ): String? {
+        val normalizedMime = mimeType?.trim()?.lowercase()
+        if (normalizedMime.isNullOrBlank() || normalizedMime !in allowedDocumentMimeTypes) {
+            return "Format $documentLabel harus berupa JPG atau PNG"
+        }
+        if (sizeBytes != null && sizeBytes <= 0L) {
+            return "Berkas $documentLabel kosong atau rusak"
+        }
+        if (sizeBytes != null && sizeBytes > MAX_DOCUMENT_IMAGE_BYTES) {
+            return "Ukuran $documentLabel maksimal 2 MB"
+        }
+        return null
+    }
+
+    fun formatFileSizeReadable(sizeBytes: Long): String {
+        if (sizeBytes <= 0L) return "0 B"
+        val kb = sizeBytes / 1024.0
+        if (kb < 1024.0) return "${kb.toInt().coerceAtLeast(1)} KB"
+        val mb = kb / 1024.0
+        return String.format(java.util.Locale.forLanguageTag("id-ID"), "%.2f MB", mb)
     }
 }
