@@ -122,6 +122,30 @@ class FormattersAndValidatorsTest {
     }
 
     @Test
+    fun validators_validateDocumentImageMimeAndSizeLimit() {
+        val exactLimit = Validators.MAX_DOCUMENT_IMAGE_BYTES
+
+        // Format JPG & PNG dengan ukuran <= 2 MB harus valid
+        assertNull(Validators.validateDocumentImage("image/jpeg", 512_000L, "foto KTP"))
+        assertNull(Validators.validateDocumentImage("image/png", exactLimit, "foto SIM"))
+        assertNull(Validators.validateDocumentImage("IMAGE/JPG", null, "foto KTP"))
+
+        // Format selain JPG/PNG ditolak
+        assertNotNull(Validators.validateDocumentImage("image/webp", 100_000L, "foto KTP"))
+        assertNotNull(Validators.validateDocumentImage("application/pdf", 100_000L, "foto SIM"))
+        assertNotNull(Validators.validateDocumentImage(null, 100_000L, "foto KTP"))
+
+        // Berkas kosong atau melebihi batas 2 MB ditolak
+        assertNotNull(Validators.validateDocumentImage("image/jpeg", 0L, "foto KTP"))
+        assertNotNull(Validators.validateDocumentImage("image/png", exactLimit + 1L, "foto SIM"))
+
+        // Pemformatan ukuran berkas ramah pengguna
+        assertEquals("0 B", Validators.formatFileSizeReadable(0L))
+        assertEquals("500 KB", Validators.formatFileSizeReadable(500L * 1024L))
+        assertEquals("1,50 MB", Validators.formatFileSizeReadable((1.5 * 1024 * 1024).toLong()))
+    }
+
+    @Test
     fun returnDto_totalBiayaAkhir_includesDamageCost() {
         val dto = ReturnDto(
             id = 1,
