@@ -108,11 +108,17 @@ class FormattersAndValidatorsTest {
     fun validators_validateDamageConditionAndOptionalImageUrl() {
         // Tanpa biaya kerusakan -> catatan "Baik" diperbolehkan
         assertNull(Validators.validateDamageCondition("0", "Baik"))
-        // Ada biaya kerusakan -> catatan generik "Baik" atau terlalu singkat ditolak
+        // Ada biaya kerusakan -> catatan generik "Baik", default bawaan, atau terlalu singkat ditolak
         assertNotNull(Validators.validateDamageCondition("250000", "Baik"))
+        assertNotNull(Validators.validateDamageCondition("250000", "Baik, tidak ada kerusakan"))
         assertNotNull(Validators.validateDamageCondition("250000", "lec"))
         // Ada biaya kerusakan + rincian jelas -> valid
         assertNull(Validators.validateDamageCondition("250000", "Bemper depan kiri tergores"))
+
+        // Konfirmasi kata sandi
+        assertNotNull(Validators.validatePasswordConfirmation("rahasia123", ""))
+        assertNotNull(Validators.validatePasswordConfirmation("rahasia123", "rahasia124"))
+        assertNull(Validators.validatePasswordConfirmation("rahasia123", "rahasia123"))
 
         // URL foto opsional
         assertNull(Validators.validateOptionalImageUrl(""))

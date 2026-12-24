@@ -9,7 +9,7 @@ object Validators {
     private val simRegex = Regex("^[A-Za-z0-9\\-\\s]{8,20}$")
     private val licensePlateRegex = Regex("^[A-Z]{1,2}\\s?\\d{1,4}(\\s?[A-Z]{1,3})?$")
     private val genericGoodConditionNotes = setOf(
-        "baik", "bagus", "normal", "aman", "mulus", "tanpa kerusakan", "-"
+        "baik", "bagus", "normal", "aman", "mulus", "tanpa kerusakan", "baik, tidak ada kerusakan", "-"
     )
 
     const val MAX_RENTAL_DAYS = 60L
@@ -36,6 +36,12 @@ object Validators {
         password.isBlank() && required -> "Kata sandi wajib diisi"
         password.isNotBlank() && password.length < 6 -> "Kata sandi minimal 6 karakter"
         password.length > 72 -> "Kata sandi maksimal 72 karakter"
+        else -> null
+    }
+
+    fun validatePasswordConfirmation(password: String, confirmPassword: String): String? = when {
+        confirmPassword.isBlank() -> "Konfirmasi kata sandi wajib diisi"
+        confirmPassword != password -> "Konfirmasi kata sandi tidak cocok"
         else -> null
     }
 
