@@ -50,6 +50,7 @@ import com.example.rentdrive.ui.theme.InkPrimary
 import com.example.rentdrive.ui.theme.InkSecondary
 import com.example.rentdrive.ui.theme.SurfaceWhite
 import com.example.rentdrive.utils.AppConstants
+import com.example.rentdrive.utils.Validators
 import java.time.LocalDate
 
 @Composable
@@ -81,6 +82,15 @@ internal fun VehicleFormDialog(
     var tarifHarian by remember(editingVehicle) { mutableStateOf(editingVehicle?.tarifHarian?.toLong()?.takeIf { it > 0 }?.toString().orEmpty()) }
     var fotoUrl by remember(editingVehicle) { mutableStateOf(editingVehicle?.fotoKendaraan.orEmpty()) }
     var status by remember(editingVehicle) { mutableStateOf(editingVehicle?.status ?: AppConstants.VehicleStatus.TERSEDIA) }
+
+    var categoryErr by remember(editingVehicle) { mutableStateOf<String?>(null) }
+    var merekErr by remember(editingVehicle) { mutableStateOf<String?>(null) }
+    var modelErr by remember(editingVehicle) { mutableStateOf<String?>(null) }
+    var plateErr by remember(editingVehicle) { mutableStateOf<String?>(null) }
+    var tarifErr by remember(editingVehicle) { mutableStateOf<String?>(null) }
+    var tahunErr by remember(editingVehicle) { mutableStateOf<String?>(null) }
+    var kapasitasErr by remember(editingVehicle) { mutableStateOf<String?>(null) }
+    var fotoUrlErr by remember(editingVehicle) { mutableStateOf<String?>(null) }
 
     val selectedCategoryName = categories.firstOrNull { it.id == selectedCategoryId }?.namaKategori
 
@@ -124,25 +134,73 @@ internal fun VehicleFormDialog(
                 } else {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         items(categories, key = { it.id }) { cat ->
-                            RentDrivePillTab(cat.namaKategori, selectedCategoryId == cat.id, { selectedCategoryId = cat.id })
+                            RentDrivePillTab(cat.namaKategori, selectedCategoryId == cat.id, {
+                                selectedCategoryId = cat.id
+                                categoryErr = null
+                            })
                         }
+                    }
+                    categoryErr?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
 
-                OutlinedTextField(merek, { merek = it }, label = { Text("Merek") }, placeholder = { Text("Toyota, Honda") }, singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(model, { model = it }, label = { Text("Model") }, placeholder = { Text("Avanza, Brio") }, singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(nomorPolisi, { nomorPolisi = it }, label = { Text("Nomor Polisi") }, placeholder = { Text("AB 1234 CD") }, singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = merek,
+                    onValueChange = { merek = it; merekErr = null },
+                    label = { Text("Merek") },
+                    placeholder = { Text("Toyota, Honda") },
+                    isError = merekErr != null,
+                    supportingText = merekErr?.let { { Text(it) } },
+                    singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = model,
+                    onValueChange = { model = it; modelErr = null },
+                    label = { Text("Model") },
+                    placeholder = { Text("Avanza, Brio") },
+                    isError = modelErr != null,
+                    supportingText = modelErr?.let { { Text(it) } },
+                    singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = nomorPolisi,
+                    onValueChange = { nomorPolisi = it.take(20); plateErr = null },
+                    label = { Text("Nomor Polisi") },
+                    placeholder = { Text("AB 1234 CD") },
+                    isError = plateErr != null,
+                    supportingText = plateErr?.let { { Text(it) } },
+                    singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
+                )
                 OutlinedTextField(
                     value = tarifHarian,
-                    onValueChange = { tarifHarian = it.filter(Char::isDigit) },
+                    onValueChange = { tarifHarian = it.filter(Char::isDigit); tarifErr = null },
                     label = { Text("Tarif Sewa Harian (Rp)") },
                     placeholder = { Text("Contoh: 350000") },
+                    isError = tarifErr != null,
+                    supportingText = tarifErr?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small))) {
-                    OutlinedTextField(tahun, { tahun = it.filter(Char::isDigit).take(4) }, label = { Text("Tahun") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.weight(1f))
-                    OutlinedTextField(kapasitas, { kapasitas = it.filter(Char::isDigit).take(2) }, label = { Text("Kursi") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.weight(1f))
+                    OutlinedTextField(
+                        value = tahun,
+                        onValueChange = { tahun = it.filter(Char::isDigit).take(4); tahunErr = null },
+                        label = { Text("Tahun") },
+                        isError = tahunErr != null,
+                        supportingText = tahunErr?.let { { Text(it) } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = kapasitas,
+                        onValueChange = { kapasitas = it.filter(Char::isDigit).take(2); kapasitasErr = null },
+                        label = { Text("Kursi") },
+                        isError = kapasitasErr != null,
+                        supportingText = kapasitasErr?.let { { Text(it) } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.weight(1f)
+                    )
                 }
 
                 Text("Transmisi:", style = MaterialTheme.typography.labelMedium, color = InkSecondary)
@@ -156,16 +214,34 @@ internal fun VehicleFormDialog(
                 }
 
                 OutlinedTextField(
-                    value = fotoUrl, onValueChange = { fotoUrl = it },
+                    value = fotoUrl,
+                    onValueChange = { fotoUrl = it; fotoUrlErr = null },
                     label = { Text("URL Foto (Opsional)") },
-                    trailingIcon = { if (fotoUrl.isNotEmpty()) IconButton(onClick = { fotoUrl = "" }) { Icon(Icons.Default.Close, null, tint = InkSecondary) } },
+                    isError = fotoUrlErr != null,
+                    supportingText = fotoUrlErr?.let { { Text(it) } },
+                    trailingIcon = { if (fotoUrl.isNotEmpty()) IconButton(onClick = { fotoUrl = ""; fotoUrlErr = null }) { Icon(Icons.Default.Close, null, tint = InkSecondary) } },
                     singleLine = true, shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
                 )
             }
         },
         confirmButton = {
             Button(
-                onClick = { onSave(selectedCategoryId, merek, model, nomorPolisi, tahun, transmisi, kapasitas, tarifHarian, fotoUrl, status) },
+                onClick = {
+                    categoryErr = if (selectedCategoryId == null || selectedCategoryId!! <= 0) "Kategori kendaraan wajib dipilih" else null
+                    merekErr = Validators.validateRequired(merek, "Merek kendaraan")
+                        ?: Validators.validateMaxLength(merek, "Merek kendaraan", 50)
+                    modelErr = Validators.validateRequired(model, "Model kendaraan")
+                        ?: Validators.validateMaxLength(model, "Model kendaraan", 80)
+                    plateErr = Validators.validateLicensePlate(nomorPolisi)
+                    tarifErr = Validators.validatePositiveNumber(tarifHarian, "Tarif sewa harian")
+                    tahunErr = Validators.validateVehicleYear(tahun)
+                    kapasitasErr = Validators.validatePassengerCapacity(kapasitas)
+                    fotoUrlErr = Validators.validateOptionalImageUrl(fotoUrl)
+                    val hasError = listOf(categoryErr, merekErr, modelErr, plateErr, tarifErr, tahunErr, kapasitasErr, fotoUrlErr).any { it != null }
+                    if (!hasError) {
+                        onSave(selectedCategoryId, merek, model, nomorPolisi, tahun, transmisi, kapasitas, tarifHarian, fotoUrl, status)
+                    }
+                },
                 enabled = !isSubmitting,
                 colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                 shape = RoundedCornerShape(dimensionResource(R.dimen.padding_card))

@@ -46,6 +46,7 @@ import com.example.rentdrive.ui.theme.StatusWarningFg
 import com.example.rentdrive.ui.theme.SurfaceWhite
 import com.example.rentdrive.utils.AppConstants
 import com.example.rentdrive.utils.Formatters
+import com.example.rentdrive.utils.Validators
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -58,6 +59,8 @@ internal fun EditReturnDialog(
 ) {
     var kondisiText by remember(item) { mutableStateOf(item.kondisiKendaraan) }
     var biayaKerusakanText by remember(item) { mutableStateOf(item.biayaKerusakan.toLong().toString()) }
+    var kondisiErr by remember(item) { mutableStateOf<String?>(null) }
+    var biayaErr by remember(item) { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -69,13 +72,20 @@ internal fun EditReturnDialog(
             val radius = dimensionResource(R.dimen.radius_input)
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
-                    value = kondisiText, onValueChange = { kondisiText = it },
-                    label = { Text("Catatan Kondisi Kendaraan") }, minLines = 2,
+                    value = kondisiText,
+                    onValueChange = { kondisiText = it; kondisiErr = null },
+                    label = { Text("Catatan Kondisi Kendaraan") },
+                    isError = kondisiErr != null,
+                    supportingText = kondisiErr?.let { { Text(it) } },
+                    minLines = 2,
                     shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
-                    value = biayaKerusakanText, onValueChange = { biayaKerusakanText = it.filter(Char::isDigit) },
+                    value = biayaKerusakanText,
+                    onValueChange = { biayaKerusakanText = it.filter(Char::isDigit); biayaErr = null; kondisiErr = null },
                     label = { Text("Biaya Kerusakan (Rp)") }, placeholder = { Text("0") },
+                    isError = biayaErr != null,
+                    supportingText = biayaErr?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true,
                     shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
                 )
@@ -83,7 +93,15 @@ internal fun EditReturnDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(kondisiText, biayaKerusakanText) },
+                onClick = {
+                    val cleanDamage = biayaKerusakanText.trim().ifBlank { "0" }
+                    biayaErr = Validators.validateNonNegativeNumber(cleanDamage, "Biaya kerusakan")
+                    kondisiErr = Validators.validateRequired(kondisiText, "Catatan kondisi kendaraan")
+                        ?: Validators.validateDamageCondition(cleanDamage, kondisiText)
+                    if (biayaErr == null && kondisiErr == null) {
+                        onSave(kondisiText, cleanDamage)
+                    }
+                },
                 enabled = !isSubmitting,
                 colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                 shape = RoundedCornerShape(dimensionResource(R.dimen.padding_card))
@@ -108,6 +126,9 @@ internal fun CreateReturnDialog(
     var statusKendaraanBaru by remember { mutableStateOf(AppConstants.VehicleStatus.TERSEDIA) }
     var kondisiCatatan by remember { mutableStateOf("Baik, tidak ada kerusakan") }
     var biayaKerusakan by remember { mutableStateOf("0") }
+    var tanggalErr by remember { mutableStateOf<String?>(null) }
+    var biayaErr by remember { mutableStateOf<String?>(null) }
+    var kondisiErr by remember { mutableStateOf<String?>(null) }
     val damageAmount = biayaKerusakan.toDoubleOrNull() ?: 0.0
 
     AlertDialog(
@@ -128,14 +149,19 @@ internal fun CreateReturnDialog(
                     }
 
                     OutlinedTextField(
-                        value = tanggalKembali, onValueChange = { tanggalKembali = it },
+                        value = tanggalKembali, onValueChange = { tanggalKembali = it; tanggalErr = null },
                         label = { Text("Tanggal Kembali (YYYY-MM-DD)") },
+                        isError = tanggalErr != null,
+                        supportingText = tanggalErr?.let { { Text(it) } },
                         trailingIcon = {
                             IconButton(onClick = {
                                 val parsed = Formatters.parseIsoDate(tanggalKembali) ?: LocalDate.now()
                                 DatePickerDialog(
                                     context,
-                                    { _, y, m, d -> tanggalKembali = LocalDate.of(y, m + 1, d).format(DateTimeFormatter.ISO_LOCAL_DATE) },
+                                    { _, y, m, d ->
+                                        tanggalKembali = LocalDate.of(y, m + 1, d).format(DateTimeFormatter.ISO_LOCAL_DATE)
+                                        tanggalErr = null
+                                    },
                                     parsed.year, parsed.monthValue - 1, parsed.dayOfMonth
                                 ).show()
                             }) { Icon(Icons.Default.CalendarToday, "Pilih tanggal", tint = BrandPrimary) }
@@ -169,9 +195,13 @@ internal fun CreateReturnDialog(
                         onValueChange = { input ->
                             val clean = input.filter(Char::isDigit)
                             biayaKerusakan = clean
+                            biayaErr = null
+                            kondisiErr = null
                             if ((clean.toDoubleOrNull() ?: 0.0) > 0.0) statusKendaraanBaru = AppConstants.VehicleStatus.PERAWATAN
                         },
                         label = { Text("Biaya Kerusakan (Rp)") }, placeholder = { Text("0") },
+                        isError = biayaErr != null,
+                        supportingText = biayaErr?.let { { Text(it) } },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true,
                         shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
                     )
@@ -180,8 +210,11 @@ internal fun CreateReturnDialog(
                     }
 
                     OutlinedTextField(
-                        value = kondisiCatatan, onValueChange = { kondisiCatatan = it },
-                        label = { Text("Catatan Kondisi Kendaraan") }, minLines = 2,
+                        value = kondisiCatatan, onValueChange = { kondisiCatatan = it; kondisiErr = null },
+                        label = { Text("Catatan Kondisi Kendaraan") },
+                        isError = kondisiErr != null,
+                        supportingText = kondisiErr?.let { { Text(it) } },
+                        minLines = 2,
                         shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
                     )
 
@@ -203,7 +236,17 @@ internal fun CreateReturnDialog(
         },
         confirmButton = {
             Button(
-                onClick = { selectedRental?.let { onSave(it, tanggalKembali, kondisiCatatan, biayaKerusakan, statusKendaraanBaru) } },
+                onClick = {
+                    val rental = selectedRental ?: return@Button
+                    val cleanDamage = biayaKerusakan.trim().ifBlank { "0" }
+                    tanggalErr = Validators.validateReturnDate(rental.tanggalMulai, tanggalKembali)
+                    biayaErr = Validators.validateNonNegativeNumber(cleanDamage, "Biaya kerusakan")
+                    kondisiErr = Validators.validateRequired(kondisiCatatan, "Catatan kondisi kendaraan")
+                        ?: Validators.validateDamageCondition(cleanDamage, kondisiCatatan)
+                    if (tanggalErr == null && biayaErr == null && kondisiErr == null) {
+                        onSave(rental, tanggalKembali, kondisiCatatan, cleanDamage, statusKendaraanBaru)
+                    }
+                },
                 enabled = !isSubmitting && selectedRental != null,
                 colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                 shape = RoundedCornerShape(dimensionResource(R.dimen.padding_card))
