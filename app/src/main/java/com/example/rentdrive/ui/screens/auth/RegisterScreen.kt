@@ -82,12 +82,15 @@ fun RegisterScreen(
     var email by rememberSaveable { mutableStateOf("") }
     var noTelepon by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
+    var confirmPassword by rememberSaveable { mutableStateOf("") }
     var passwordVisible by rememberSaveable { mutableStateOf(false) }
+    var confirmPasswordVisible by rememberSaveable { mutableStateOf(false) }
 
     var nameErr by remember { mutableStateOf<String?>(null) }
     var emailErr by remember { mutableStateOf<String?>(null) }
     var phoneErr by remember { mutableStateOf<String?>(null) }
     var passErr by remember { mutableStateOf<String?>(null) }
+    var confirmPassErr by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(uiState.registerSuccess) {
         if (uiState.registerSuccess) {
@@ -230,7 +233,11 @@ fun RegisterScreen(
                     Text("Kata Sandi", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = InkPrimary)
                     OutlinedTextField(
                         value = password,
-                        onValueChange = { password = it; passErr = null },
+                        onValueChange = {
+                            password = it
+                            passErr = null
+                            if (confirmPassword.isNotEmpty()) confirmPassErr = null
+                        },
                         placeholder = { Text("Minimal 6 karakter", color = InkTertiary) },
                         leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(20.dp)) },
                         trailingIcon = {
@@ -254,6 +261,34 @@ fun RegisterScreen(
                     )
                 }
 
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Konfirmasi Kata Sandi", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = InkPrimary)
+                    OutlinedTextField(
+                        value = confirmPassword,
+                        onValueChange = { confirmPassword = it; confirmPassErr = null },
+                        placeholder = { Text("Ulangi kata sandi", color = InkTertiary) },
+                        leadingIcon = { Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(20.dp)) },
+                        trailingIcon = {
+                            IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
+                                Icon(
+                                    if (confirmPasswordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = "Tampilkan konfirmasi sandi",
+                                    tint = InkSecondary,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        },
+                        visualTransformation = if (confirmPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        isError = confirmPassErr != null,
+                        supportingText = confirmPassErr?.let { { Text(it) } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(10.dp))
 
                 RentDrivePrimaryButton(
@@ -262,10 +297,12 @@ fun RegisterScreen(
                     showArrow = false,
                     onClick = {
                         nameErr = Validators.validateRequired(namaLengkap, "Nama lengkap")
+                            ?: Validators.validateMaxLength(namaLengkap, "Nama lengkap", 100)
                         emailErr = Validators.validateEmail(email)
                         phoneErr = Validators.validatePhone(noTelepon)
                         passErr = Validators.validatePassword(password, required = true)
-                        if (nameErr == null && emailErr == null && phoneErr == null && passErr == null) {
+                        confirmPassErr = Validators.validatePasswordConfirmation(password, confirmPassword)
+                        if (nameErr == null && emailErr == null && phoneErr == null && passErr == null && confirmPassErr == null) {
                             authViewModel.register(namaLengkap, email, noTelepon, password)
                         }
                     }
