@@ -41,7 +41,7 @@ import com.example.rentdrive.ui.theme.SurfaceWhite
 
 internal data class BottomNavTab(
     val route: String,
-    @StringRes val labelRes: Int,
+    @param:StringRes val labelRes: Int,
     val icon: ImageVector
 )
 
