@@ -36,6 +36,9 @@ Berikut adalah linimasa perkembangan pengerjaan proyek **RentDrive (`0182_RentDr
 - **Validasi Berkas Dokumen KTP-SIM Sebelum Unggah Multipart** ( `7934046`, `10f38ec`, `2a0a479` ): Pembuatan `DocumentFileValidator` berbasis `ContentResolver` (`MIME` JPG/PNG dan ukuran ≤ 2 MB tanpa memuat berkas besar ke memori lebih dulu), umpan balik pratinjau ukuran berkas di `ProfileVerificationCard`, pengaman di `ProfileViewModel` & `AuthRepository`, serta *unit test* batas ukuran dan MIME.
 - **Konfirmasi Kata Sandi & Validasi Inline Material 3 pada Formulir Compose** ( `c1ffead`, `cc0e2d2`, `5c357b8` ): Penambahan input konfirmasi kata sandi pada `RegisterScreen`, pengetatan pengecekan catatan kondisi bawaan saat ada biaya kerusakan, serta penerapan error *inline* (`isError` dan `supportingText`) pada dialog formulir armada (`AdminVehicleFormDialog`) dan pengembalian (`AdminReturnDialogs`).
 
+### 📅 Minggu 14 (27 – 28 Desember 2026)
+- **Penguatan Penanganan Error Jaringan, Coroutines & Pembersihan Warning Kotlin** ( `f240b34`, `a05ebfe`, `bf67280` ): Refaktor `NetworkResult` (`safeApiCall` & `safeUnitApiCall`) agar tidak duplikatif dan meneruskan `CancellationException` secara aman, pemetaan pesan ramah untuk `SSLHandshakeException`, `JsonSyntaxException`, serta kode HTTP `413`/`422`/`429`, perbaikan target anotasi `@param:StringRes` pada `RentDriveBottomBar`, serta penambahan `NetworkErrorMappingTest`.
+
 ---
 
 ## 2. Status Fitur Berdasarkan SRS
