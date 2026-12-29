@@ -167,4 +167,23 @@ class FormattersAndValidatorsTest {
         // Total akhir = 900.000 + 200.000 + 350.000 = 1.450.000 (REQ-46 & REQ-48)
         assertEquals(1_450_000.0, dto.totalBiayaAkhir, 0.01)
     }
+
+    @Test
+    fun formatters_displayDateRangeEllipsisAndCancelEligibility() {
+        assertEquals("Rp 450.000", Formatters.formatRupiah(450_000.0))
+        assertEquals("29/12/2026", Formatters.formatDisplayDate("2026-12-29"))
+        assertEquals("29/12/2026 s.d. 01/01/2027", Formatters.formatDateRangeDisplay("2026-12-29", "2027-01-01"))
+        assertEquals("tidak-valid", Formatters.formatDisplayDate("tidak-valid"))
+
+        // Truncate teks panjang untuk PDF agar tidak keluar margin
+        assertEquals("-", Formatters.truncateWithEllipsis("   ", 20))
+        assertEquals("Bemper lecet", Formatters.truncateWithEllipsis("Bemper   lecet", 20))
+        assertEquals("Bemper de…", Formatters.truncateWithEllipsis("Bemper depan kanan lecet", 10))
+
+        // REQ-42: Pembatalan hanya sebelum hari mulai & status Menunggu Konfirmasi
+        val today = LocalDate.of(2026, 12, 29)
+        assertEquals(true, Formatters.canCancelRental("Menunggu Konfirmasi", "2026-12-30", today))
+        assertEquals(false, Formatters.canCancelRental("Menunggu Konfirmasi", "2026-12-29", today))
+        assertEquals(false, Formatters.canCancelRental("Sedang Berjalan", "2026-12-30", today))
+    }
 }
