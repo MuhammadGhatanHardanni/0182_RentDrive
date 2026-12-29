@@ -37,6 +37,17 @@ object Formatters {
         return parsed.format(displayDateFormatter)
     }
 
+    fun formatDateRangeDisplay(startIso: String?, endIso: String?): String {
+        return "${formatDisplayDate(startIso)} s.d. ${formatDisplayDate(endIso)}"
+    }
+
+    fun truncateWithEllipsis(text: String?, maxChars: Int): String {
+        val normalized = text.orEmpty().replace(Regex("\\s+"), " ").trim()
+        if (normalized.isEmpty()) return "-"
+        if (maxChars <= 1 || normalized.length <= maxChars) return normalized
+        return normalized.take(maxChars - 1).trimEnd() + "…"
+    }
+
     fun calculateRentalDays(startIso: String, endIso: String): Int {
         val start = parseIsoDate(startIso) ?: return 0
         val end = parseIsoDate(endIso) ?: return 0
@@ -61,10 +72,13 @@ object Formatters {
         return max(0, lateDays) * max(0.0, dendaPerHari)
     }
 
-    fun canCancelRental(statusSewa: String, tanggalMulaiIso: String): Boolean {
+    fun canCancelRental(
+        statusSewa: String,
+        tanggalMulaiIso: String,
+        today: LocalDate = LocalDate.now(wibZone)
+    ): Boolean {
         if (statusSewa != "Menunggu Konfirmasi") return false
         val start = parseIsoDate(tanggalMulaiIso) ?: return false
-        val today = LocalDate.now(wibZone)
         return today.isBefore(start)
     }
 }

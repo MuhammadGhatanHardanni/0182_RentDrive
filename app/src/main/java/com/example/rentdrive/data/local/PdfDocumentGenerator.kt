@@ -80,13 +80,19 @@ internal object PdfDocumentGenerator {
             y = drawKeyValueRow(canvas, "Keterlambatan", "${ret.hariTerlambat} hari", y)
             y = drawKeyValueRow(canvas, "Total Denda", Formatters.formatRupiah(ret.totalDenda), y)
             y = drawKeyValueRow(canvas, "Biaya Kerusakan", Formatters.formatRupiah(ret.biayaKerusakan), y)
-            y = drawKeyValueRow(canvas, "Kondisi Kendaraan", ret.kondisiKendaraan, y)
-            drawKeyValueRow(
-                canvas,
-                "Total Biaya Akhir",
+            y = drawKeyValueRow(canvas, "Kondisi Kendaraan", Formatters.truncateWithEllipsis(ret.kondisiKendaraan, 52), y)
+            y += 6f
+            val finalBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#E6F2F3") }
+            val finalRect = RectF(MARGIN, y, PAGE_WIDTH - MARGIN, y + 46f)
+            canvas.drawRoundRect(finalRect, 10f, 10f, finalBoxPaint)
+            canvas.drawRoundRect(finalRect, 10f, 10f, borderPaint)
+            canvas.drawText("TOTAL BIAYA AKHIR", MARGIN + 16f, y + 28f, bodyBoldPaint(Color.parseColor("#0B3A3F")))
+            val finalValPaint = titleLargePaint(Color.parseColor("#0B3A3F")).apply { textAlign = Paint.Align.RIGHT }
+            canvas.drawText(
                 Formatters.formatRupiah(rental.totalBiaya + ret.totalDenda + ret.biayaKerusakan),
-                y,
-                emphasize = true
+                PAGE_WIDTH - MARGIN - 16f,
+                y + 29f,
+                finalValPaint
             )
         }
 
@@ -131,8 +137,17 @@ internal object PdfDocumentGenerator {
                 canvas.drawText("${idx + 1}. ${r.kodeTransaksi}  •  ${r.statusSewa}", MARGIN + 12f, y + 20f, bodyBoldPaint(Color.parseColor("#0B3A3F")))
                 val pricePaint = bodyBoldPaint().apply { textAlign = Paint.Align.RIGHT }
                 canvas.drawText(Formatters.formatRupiah(r.totalAkhir), PAGE_WIDTH - MARGIN - 12f, y + 20f, pricePaint)
-                canvas.drawText("Pelanggan: ${r.namaPelanggan ?: "-"}  |  Unit: ${r.vehicleDisplayName} (${r.nomorPolisi ?: "-"})", MARGIN + 12f, y + 40f, bodyPaint())
-                canvas.drawText("Periode: ${Formatters.formatDisplayDate(r.tanggalMulai)} s.d. ${Formatters.formatDisplayDate(r.tanggalSelesai)}", MARGIN + 12f, y + 58f, labelSmallPaint())
+                canvas.drawText(
+                    Formatters.truncateWithEllipsis(
+                        "Pelanggan: ${r.namaPelanggan ?: "-"}  |  Unit: ${r.vehicleDisplayName} (${r.nomorPolisi ?: "-"})",
+                        76
+                    ),
+                    MARGIN + 12f, y + 40f, bodyPaint()
+                )
+                canvas.drawText(
+                    "Periode: ${Formatters.formatDateRangeDisplay(r.tanggalMulai, r.tanggalSelesai)}",
+                    MARGIN + 12f, y + 58f, labelSmallPaint()
+                )
                 y += 82f
             }
         }
@@ -176,12 +191,21 @@ internal object PdfDocumentGenerator {
                 canvas.drawText("${idx + 1}. ${ret.kodePengembalian}  (Sewa: ${ret.kodeTransaksi ?: "-"})", MARGIN + 12f, y + 20f, bodyBoldPaint(Color.parseColor("#0B3A3F")))
                 val finalPaint = bodyBoldPaint().apply { textAlign = Paint.Align.RIGHT }
                 canvas.drawText(Formatters.formatRupiah(ret.totalBiayaAkhir), PAGE_WIDTH - MARGIN - 12f, y + 20f, finalPaint)
-                canvas.drawText("Pelanggan: ${ret.namaPelanggan ?: "-"}  |  Unit: ${ret.vehicleDisplayName} (${ret.nomorPolisi ?: "-"})", MARGIN + 12f, y + 40f, bodyPaint())
+                canvas.drawText(
+                    Formatters.truncateWithEllipsis(
+                        "Pelanggan: ${ret.namaPelanggan ?: "-"}  |  Unit: ${ret.vehicleDisplayName} (${ret.nomorPolisi ?: "-"})",
+                        76
+                    ),
+                    MARGIN + 12f, y + 40f, bodyPaint()
+                )
                 canvas.drawText(
                     "Kembali: ${Formatters.formatDisplayDate(ret.tanggalKembali)}  •  Telat: ${ret.hariTerlambat} hari  •  Denda: ${Formatters.formatRupiah(ret.totalDenda)}  •  Kerusakan: ${Formatters.formatRupiah(ret.biayaKerusakan)}",
                     MARGIN + 12f, y + 58f, labelSmallPaint()
                 )
-                canvas.drawText("Kondisi: ${ret.kondisiKendaraan}", MARGIN + 12f, y + 74f, labelSmallPaint())
+                canvas.drawText(
+                    "Kondisi: ${Formatters.truncateWithEllipsis(ret.kondisiKendaraan, 78)}",
+                    MARGIN + 12f, y + 74f, labelSmallPaint()
+                )
                 y += 96f
             }
         }
@@ -251,7 +275,7 @@ internal object PdfDocumentGenerator {
         canvas.drawText(label, MARGIN, y + 12f, bodyPaint(Color.parseColor("#5E7073")))
         val valPaint = bodyBoldPaint(if (emphasize) Color.parseColor("#0B3A3F") else Color.parseColor("#101E20"))
             .apply { textAlign = Paint.Align.RIGHT }
-        canvas.drawText(value.take(56), PAGE_WIDTH - MARGIN, y + 12f, valPaint)
+        canvas.drawText(Formatters.truncateWithEllipsis(value, 54), PAGE_WIDTH - MARGIN, y + 12f, valPaint)
         return y + 24f
     }
 
