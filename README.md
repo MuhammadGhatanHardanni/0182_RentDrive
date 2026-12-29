@@ -39,6 +39,9 @@ Berikut adalah linimasa perkembangan pengerjaan proyek **RentDrive (`0182_RentDr
 ### 📅 Minggu 14 (27 – 28 Desember 2026)
 - **Penguatan Penanganan Error Jaringan, Coroutines & Pembersihan Warning Kotlin** ( `f240b34`, `a05ebfe`, `bf67280` ): Refaktor `NetworkResult` (`safeApiCall` & `safeUnitApiCall`) agar tidak duplikatif dan meneruskan `CancellationException` secara aman, pemetaan pesan ramah untuk `SSLHandshakeException`, `JsonSyntaxException`, serta kode HTTP `413`/`422`/`429`, perbaikan target anotasi `@param:StringRes` pada `RentDriveBottomBar`, serta penambahan `NetworkErrorMappingTest`.
 
+### 📅 Minggu 15 (29 Desember 2026)
+- **Polish Tata Letak Nota & Laporan PDF A4 serta Perluasan Unit Test Formatters** ( `d2090c4`, `2484ac2` ): Penambahan helper `truncateWithEllipsis` dan `formatDateRangeDisplay` di `Formatters`, perapihan kotak ringkasan **Total Biaya Akhir** (sewa + denda + biaya kerusakan) dan pembatasan teks panjang pada `PdfDocumentGenerator` agar tidak melampaui margin A4, serta perluasan `FormattersAndValidatorsTest` untuk format Rupiah, rentang tanggal, ellipsis, dan kelayakan pembatalan `REQ-42`.
+
 ---
 
 ## 2. Status Fitur Berdasarkan SRS
