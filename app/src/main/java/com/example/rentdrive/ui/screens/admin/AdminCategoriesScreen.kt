@@ -79,6 +79,7 @@ import com.example.rentdrive.ui.theme.InkPrimary
 import com.example.rentdrive.ui.theme.InkSecondary
 import com.example.rentdrive.ui.theme.SurfaceWhite
 import com.example.rentdrive.utils.Formatters
+import com.example.rentdrive.utils.Validators
 import com.example.rentdrive.viewmodel.CategoryViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -317,6 +318,8 @@ private fun CategoryFormDialog(
     var denda by remember(editingCategory) {
         mutableStateOf(editingCategory?.dendaPerHari?.toLong()?.toString().orEmpty())
     }
+    var namaErr by remember(editingCategory) { mutableStateOf<String?>(null) }
+    var dendaErr by remember(editingCategory) { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -337,9 +340,11 @@ private fun CategoryFormDialog(
             ) {
                 OutlinedTextField(
                     value = nama,
-                    onValueChange = { nama = it },
+                    onValueChange = { nama = it; namaErr = null },
                     label = { Text("Nama Kategori") },
                     placeholder = { Text("Contoh: MPV, SUV, City Car") },
+                    isError = namaErr != null,
+                    supportingText = namaErr?.let { { Text(it) } },
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
                     colors = colors,
@@ -356,9 +361,11 @@ private fun CategoryFormDialog(
                 )
                 OutlinedTextField(
                     value = denda,
-                    onValueChange = { denda = it.filter { c -> c.isDigit() } },
+                    onValueChange = { denda = it.filter { c -> c.isDigit() }; dendaErr = null },
                     label = { Text("Denda Keterlambatan / Hari (Rp)") },
                     placeholder = { Text("Contoh: 50000") },
+                    isError = dendaErr != null,
+                    supportingText = dendaErr?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp),
@@ -369,7 +376,14 @@ private fun CategoryFormDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(nama, deskripsi, denda) },
+                onClick = {
+                    namaErr = Validators.validateRequired(nama, "Nama kategori")
+                        ?: Validators.validateMaxLength(nama, "Nama kategori", 50)
+                    dendaErr = Validators.validateNonNegativeNumber(denda, "Denda keterlambatan per hari")
+                    if (namaErr == null && dendaErr == null) {
+                        onSave(nama, deskripsi, denda)
+                    }
+                },
                 enabled = !isSubmitting,
                 colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                 shape = RoundedCornerShape(12.dp)

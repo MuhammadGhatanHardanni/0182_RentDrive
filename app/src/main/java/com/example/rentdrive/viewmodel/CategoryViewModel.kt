@@ -76,6 +76,7 @@ class CategoryViewModel(
         onSuccess: () -> Unit
     ) {
         val err = Validators.validateRequired(namaKategori, "Nama kategori")
+            ?: Validators.validateMaxLength(namaKategori, "Nama kategori", 50)
             ?: Validators.validateNonNegativeNumber(dendaRaw, "Denda keterlambatan per hari")
         if (err != null) {
             _uiState.update { it.copy(errorMessage = err) }
