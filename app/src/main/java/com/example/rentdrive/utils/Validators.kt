@@ -88,7 +88,7 @@ object Validators {
         val normalized = normalizeLicensePlate(plate)
         return when {
             normalized.isBlank() -> "Nomor polisi wajib diisi"
-            normalized.length > 20 -> "Nomor polisi maksimal 20 karakter"
+            normalized.length > 15 -> "Nomor polisi maksimal 15 karakter"
             !licensePlateRegex.matches(normalized) ->
                 "Format nomor polisi tidak valid (contoh: AB 1234 XY)"
             else -> null

@@ -62,6 +62,7 @@ class AuthViewModel(
 
     fun register(namaLengkap: String, email: String, noTelepon: String, password: String) {
         val nameErr = Validators.validateRequired(namaLengkap, "Nama lengkap")
+            ?: Validators.validateMaxLength(namaLengkap, "Nama lengkap", 100)
         val emailErr = Validators.validateEmail(email)
         val phoneErr = Validators.validatePhone(noTelepon)
         val passErr = Validators.validatePassword(password, required = true)

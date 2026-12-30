@@ -165,7 +165,7 @@ internal fun VehicleFormDialog(
                 )
                 OutlinedTextField(
                     value = nomorPolisi,
-                    onValueChange = { nomorPolisi = it.take(20); plateErr = null },
+                    onValueChange = { nomorPolisi = it.take(15); plateErr = null },
                     label = { Text("Nomor Polisi") },
                     placeholder = { Text("AB 1234 CD") },
                     isError = plateErr != null,
@@ -231,7 +231,7 @@ internal fun VehicleFormDialog(
                     merekErr = Validators.validateRequired(merek, "Merek kendaraan")
                         ?: Validators.validateMaxLength(merek, "Merek kendaraan", 50)
                     modelErr = Validators.validateRequired(model, "Model kendaraan")
-                        ?: Validators.validateMaxLength(model, "Model kendaraan", 80)
+                        ?: Validators.validateMaxLength(model, "Model kendaraan", 50)
                     plateErr = Validators.validateLicensePlate(nomorPolisi)
                     tarifErr = Validators.validatePositiveNumber(tarifHarian, "Tarif sewa harian")
                     tahunErr = Validators.validateVehicleYear(tahun)

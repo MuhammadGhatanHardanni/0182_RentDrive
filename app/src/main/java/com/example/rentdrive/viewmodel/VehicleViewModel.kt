@@ -151,7 +151,7 @@ class VehicleViewModel(
             ?: Validators.validateRequired(merek, "Merek kendaraan")
             ?: Validators.validateMaxLength(merek, "Merek kendaraan", 50)
             ?: Validators.validateRequired(model, "Model kendaraan")
-            ?: Validators.validateMaxLength(model, "Model kendaraan", 80)
+            ?: Validators.validateMaxLength(model, "Model kendaraan", 50)
             ?: Validators.validateLicensePlate(nomorPolisi)
             ?: Validators.validateVehicleYear(tahunRaw)
             ?: Validators.validatePassengerCapacity(kapasitasRaw)

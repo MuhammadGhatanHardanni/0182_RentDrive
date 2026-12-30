@@ -129,6 +129,7 @@ class UserManagementViewModel(
         onSuccess: () -> Unit
     ) {
         val err = Validators.validateRequired(namaLengkap, "Nama lengkap")
+            ?: Validators.validateMaxLength(namaLengkap, "Nama lengkap", 100)
             ?: Validators.validateEmail(email)
             ?: Validators.validatePhone(noTelepon)
             ?: Validators.validatePassword(password, required = true)
@@ -174,6 +175,7 @@ class UserManagementViewModel(
         onSuccess: () -> Unit
     ) {
         val err = Validators.validateRequired(namaLengkap, "Nama lengkap")
+            ?: Validators.validateMaxLength(namaLengkap, "Nama lengkap", 100)
             ?: Validators.validatePhone(noTelepon)
             ?: Validators.validatePassword(password, required = false)
         if (err != null) {
