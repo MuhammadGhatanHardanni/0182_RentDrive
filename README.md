@@ -42,6 +42,9 @@ Berikut adalah linimasa perkembangan pengerjaan proyek **RentDrive (`0182_RentDr
 ### 📅 Minggu 15 (29 Desember 2026)
 - **Polish Tata Letak Nota & Laporan PDF A4 serta Perluasan Unit Test Formatters** ( `d2090c4`, `2484ac2` ): Penambahan helper `truncateWithEllipsis` dan `formatDateRangeDisplay` di `Formatters`, perapihan kotak ringkasan **Total Biaya Akhir** (sewa + denda + biaya kerusakan) dan pembatasan teks panjang pada `PdfDocumentGenerator` agar tidak melampaui margin A4, serta perluasan `FormattersAndValidatorsTest` untuk format Rupiah, rentang tanggal, ellipsis, dan kelayakan pembatalan `REQ-42`.
 
+### 📅 Minggu 16 (30 Desember 2026 — Finalisasi)
+- **Audit Menyeluruh, Validasi Inline Dialog Akhir & Verifikasi Release Build** ( `a08f7b7`, `7f9f2b5` ): Penyelesaian validasi *inline* Material 3 (`isError` & `supportingText`) pada seluruh dialog tersisa (`UserFormDialog`, `EditPersonalInfoDialog`, `ChangePasswordDialog` lengkap dengan konfirmasi kata sandi baru, dan `CategoryFormDialog`), sinkronisasi batas panjang kategori 50 karakter pada `CategoryViewModel`, audit akhir 100% kepatuhan Pedoman PAM 2026 & SRS `REQ-1`–`REQ-59` (tanpa Room/SQLite), serta verifikasi penuh `.\gradlew.bat testDebugUnitTest assembleDebug --no-daemon` (**`BUILD SUCCESSFUL`** tanpa *warning*).
+
 ---
 
 ## 2. Status Fitur Berdasarkan SRS
@@ -75,8 +78,16 @@ Berikut adalah linimasa perkembangan pengerjaan proyek **RentDrive (`0182_RentDr
 
 ---
 
-## 4. Cara Menjalankan Proyek
+## 4. Cara Menjalankan & Menguji Proyek
 
 1. Jalankan server backend **`0182_API_RentDrive`** pada port `3000` yang terhubung ke basis data PostgreSQL (`npm run db:init` kemudian `npm start`).
 2. Pastikan `BASE_URL` di `app/build.gradle.kts` (atau `rentdrive.baseUrl` di `local.properties`) mengarah ke `http://10.0.2.2:3000/api/v1/` untuk Android Emulator atau IP lokal komputer untuk perangkat fisik.
 3. Buka proyek di Android Studio dan jalankan pada perangkat/emulator minimal **Android 8.0 (API 26)**.
+4. Untuk menjalankan seluruh *unit test* dan membangun APK debug:
+   ```powershell
+   .\gradlew.bat testDebugUnitTest assembleDebug --no-daemon
+   ```
+5. **Akun Uji Coba Bawaan:**
+   - **Admin:** `admin@rentdrive.id` / `admin123`
+   - **Pelanggan (Terverifikasi):** `pelanggan@rentdrive.id` / `pelanggan123`
+   - **Pelanggan (Menunggu Verifikasi):** `budi@rentdrive.id` / `pelanggan123`
