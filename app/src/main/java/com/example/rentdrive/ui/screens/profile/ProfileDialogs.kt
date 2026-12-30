@@ -28,6 +28,7 @@ import com.example.rentdrive.ui.theme.BrandPrimary
 import com.example.rentdrive.ui.theme.InkPrimary
 import com.example.rentdrive.ui.theme.InkSecondary
 import com.example.rentdrive.ui.theme.SurfaceWhite
+import com.example.rentdrive.utils.Validators
 
 @Composable
 internal fun EditPersonalInfoDialog(
@@ -41,6 +42,8 @@ internal fun EditPersonalInfoDialog(
     var name by remember(initialName) { mutableStateOf(initialName) }
     var phone by remember(initialPhone) { mutableStateOf(initialPhone) }
     var alamat by remember(initialAlamat) { mutableStateOf(initialAlamat) }
+    var nameErr by remember(initialName) { mutableStateOf<String?>(null) }
+    var phoneErr by remember(initialPhone) { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -53,8 +56,10 @@ internal fun EditPersonalInfoDialog(
             Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small))) {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = { name = it; nameErr = null },
                     label = { Text(stringResource(R.string.field_full_name)) },
+                    isError = nameErr != null,
+                    supportingText = nameErr?.let { { Text(it) } },
                     singleLine = true,
                     shape = RoundedCornerShape(radius),
                     colors = colors,
@@ -62,8 +67,10 @@ internal fun EditPersonalInfoDialog(
                 )
                 OutlinedTextField(
                     value = phone,
-                    onValueChange = { phone = it },
+                    onValueChange = { phone = it; phoneErr = null },
                     label = { Text(stringResource(R.string.field_phone)) },
+                    isError = phoneErr != null,
+                    supportingText = phoneErr?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     singleLine = true,
                     shape = RoundedCornerShape(radius),
@@ -83,7 +90,14 @@ internal fun EditPersonalInfoDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(name, phone, alamat) },
+                onClick = {
+                    nameErr = Validators.validateRequired(name, "Nama lengkap")
+                        ?: Validators.validateMaxLength(name, "Nama lengkap", 100)
+                    phoneErr = Validators.validatePhone(phone)
+                    if (nameErr == null && phoneErr == null) {
+                        onSave(name, phone, alamat)
+                    }
+                },
                 enabled = !isSaving,
                 colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                 shape = RoundedCornerShape(dimensionResource(R.dimen.padding_card))
@@ -102,6 +116,9 @@ internal fun ChangePasswordDialog(
     onDismiss: () -> Unit
 ) {
     var newPass by remember { mutableStateOf("") }
+    var confirmPass by remember { mutableStateOf("") }
+    var passErr by remember { mutableStateOf<String?>(null) }
+    var confirmErr by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -109,21 +126,45 @@ internal fun ChangePasswordDialog(
         shape = RoundedCornerShape(dimensionResource(R.dimen.radius_dialog)),
         title = { Text(stringResource(R.string.profile_change_password), fontWeight = FontWeight.Bold, color = InkPrimary) },
         text = {
-            OutlinedTextField(
-                value = newPass,
-                onValueChange = { newPass = it },
-                label = { Text(stringResource(R.string.field_password_min_hint)) },
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true,
-                shape = RoundedCornerShape(dimensionResource(R.dimen.radius_input)),
-                colors = rentDriveInputColors(),
-                modifier = Modifier.fillMaxWidth()
-            )
+            val colors = rentDriveInputColors()
+            val radius = dimensionResource(R.dimen.radius_input)
+            Column(verticalArrangement = Arrangement.spacedBy(dimensionResource(R.dimen.padding_small))) {
+                OutlinedTextField(
+                    value = newPass,
+                    onValueChange = { newPass = it; passErr = null; if (confirmPass.isNotEmpty()) confirmErr = null },
+                    label = { Text(stringResource(R.string.field_password_min_hint)) },
+                    isError = passErr != null,
+                    supportingText = passErr?.let { { Text(it) } },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(radius),
+                    colors = colors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = confirmPass,
+                    onValueChange = { confirmPass = it; confirmErr = null },
+                    label = { Text("Konfirmasi Kata Sandi Baru") },
+                    isError = confirmErr != null,
+                    supportingText = confirmErr?.let { { Text(it) } },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(radius),
+                    colors = colors,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         },
         confirmButton = {
             Button(
-                onClick = { onSave(newPass) },
-                enabled = !isSaving && newPass.length >= 6,
+                onClick = {
+                    passErr = Validators.validatePassword(newPass, required = true)
+                    confirmErr = Validators.validatePasswordConfirmation(newPass, confirmPass)
+                    if (passErr == null && confirmErr == null) {
+                        onSave(newPass)
+                    }
+                },
+                enabled = !isSaving,
                 colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                 shape = RoundedCornerShape(dimensionResource(R.dimen.padding_card))
             ) { Text(stringResource(R.string.action_save)) }

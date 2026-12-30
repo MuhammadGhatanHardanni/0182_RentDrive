@@ -48,6 +48,7 @@ import com.example.rentdrive.ui.theme.InkSecondary
 import com.example.rentdrive.ui.theme.StatusDangerFg
 import com.example.rentdrive.ui.theme.SurfaceWhite
 import com.example.rentdrive.utils.AppConstants
+import com.example.rentdrive.utils.Validators
 
 @Composable
 internal fun UserVerificationReviewDialog(
@@ -138,6 +139,11 @@ internal fun UserFormDialog(
     var password by remember(editingUser) { mutableStateOf("") }
     var role by remember(editingUser) { mutableStateOf(editingUser?.role ?: AppConstants.Roles.PELANGGAN) }
 
+    var namaErr by remember(editingUser) { mutableStateOf<String?>(null) }
+    var emailErr by remember(editingUser) { mutableStateOf<String?>(null) }
+    var telpErr by remember(editingUser) { mutableStateOf<String?>(null) }
+    var passErr by remember(editingUser) { mutableStateOf<String?>(null) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = SurfaceWhite,
@@ -157,25 +163,34 @@ internal fun UserFormDialog(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 OutlinedTextField(
-                    value = nama, onValueChange = { nama = it },
-                    label = { Text(stringResource(R.string.field_full_name)) }, singleLine = true,
+                    value = nama, onValueChange = { nama = it; namaErr = null },
+                    label = { Text(stringResource(R.string.field_full_name)) },
+                    isError = namaErr != null,
+                    supportingText = namaErr?.let { { Text(it) } },
+                    singleLine = true,
                     shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
-                    value = email, onValueChange = { email = it },
+                    value = email, onValueChange = { email = it; emailErr = null },
                     label = { Text(stringResource(R.string.field_email)) }, enabled = editingUser == null,
+                    isError = emailErr != null,
+                    supportingText = emailErr?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), singleLine = true,
                     shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
-                    value = telp, onValueChange = { telp = it },
+                    value = telp, onValueChange = { telp = it; telpErr = null },
                     label = { Text(stringResource(R.string.field_phone)) },
+                    isError = telpErr != null,
+                    supportingText = telpErr?.let { { Text(it) } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true,
                     shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
-                    value = password, onValueChange = { password = it },
+                    value = password, onValueChange = { password = it; passErr = null },
                     label = { Text(if (editingUser == null) stringResource(R.string.field_password) else "Kata Sandi Baru (Opsional)") },
+                    isError = passErr != null,
+                    supportingText = passErr?.let { { Text(it) } },
                     visualTransformation = PasswordVisualTransformation(), singleLine = true,
                     shape = RoundedCornerShape(radius), colors = colors, modifier = Modifier.fillMaxWidth()
                 )
@@ -189,7 +204,16 @@ internal fun UserFormDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(nama, email, telp, password, role) },
+                onClick = {
+                    namaErr = Validators.validateRequired(nama, "Nama lengkap")
+                        ?: Validators.validateMaxLength(nama, "Nama lengkap", 100)
+                    emailErr = if (editingUser == null) Validators.validateEmail(email) else null
+                    telpErr = Validators.validatePhone(telp)
+                    passErr = Validators.validatePassword(password, required = editingUser == null)
+                    if (namaErr == null && emailErr == null && telpErr == null && passErr == null) {
+                        onSave(nama, email, telp, password, role)
+                    }
+                },
                 enabled = !isSubmitting,
                 colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                 shape = RoundedCornerShape(dimensionResource(R.dimen.padding_card))
